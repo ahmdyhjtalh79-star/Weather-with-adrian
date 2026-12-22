@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌤️ آب و هوای سینمایی</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; min-height: 100%;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    background: #0a0a1a;
+    color: #fff;
+    direction: rtl;
+    overflow-x: hidden;
+  }
+
+  /* ===== پس‌زمینه گرادیانت ===== */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 20% 20%, rgba(255, 107, 157, 0.15), transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(52, 152, 219, 0.15), transparent 50%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px 15px 40px;
+  }
+
+  /* ===== نوار جستجو ===== */
+  .search-frame {
+    display: flex;
+    background: #16213e;
+    border: 2px solid #ff6b9d;
+    border-radius: 25px;
+    padding: 5px;
+    gap: 5px;
+    margin-bottom: 15px;
+  }
+  .search-frame input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #fff;
+    padding: 10px 15px;
+    font-size: 16px;
+    font-family: 'Vazirmatn', Tahoma;
+    outline: none;
+  }
+  .search-frame input::placeholder { color: #888; }
+  .search-frame button {
+    width: 45px; height: 45px;
+    background: #ff6b9d;
+    border: none;
+    border-radius: 20px;
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .search-frame button:hover { background: #ff8eb4; }
+  .search-frame button:active { transform: scale(0.95); }
+
+  /* ===== مرد هواشناس ===== */
+  .forecaster-frame {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: #16213e;
+    border: 2px solid rgba(255, 215, 0, 0.3);
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+  }
+  .forecaster-icon {
+    font-size: 48px;
+    flex-shrink: 0;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  .speech-bubble {
+    flex: 1;
+    background: #0f0f2a;
+    border: 2px solid #ff6b9d;
+    border-radius: 15px;
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.8;
+    white-space: pre-line;
+    position: relative;
+  }
+  .speech-bubble::before {
+    content: '';
+    position: absolute;
+    right: -10px;
+    top: 20px;
+    border: 8px solid transparent;
+    border-left-color: #ff6b9d;
+  }
+  .speech-bubble.speaking {
+    border-color: #ffd700;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+  }
+
+  /* ===== صحنه ===== */
+  #weatherScene {
+    width: 100%;
+    height: 360px;
+    border-radius: 15px;
+    overflow: hidden;
+    margin-bottom: 15px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* ===== اطلاعات بالا ===== */
+  .top-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(22, 33, 62, 0.9);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 15px;
+    padding: 12px 15px;
+    margin-bottom: 15px;
+  }
+  .city-label {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffd700;
+  }
+  .temp-label {
+    font-size: 28px;
+    font-weight: bold;
+    color: #fff;
+  }
+
+  /* ===== کیفیت هوا ===== */
+  .aqi-frame {
+    background: #16213e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    padding: 12px 15px;
+    margin-bottom: 15px;
+  }
+  .aqi-title {
+    color: #ffd700;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  #aqiBar {
+    width: 100%;
+    height: 40px;
+    background: #0f0f2a;
+    border-radius: 10px;
+    border: 1px solid #444;
+    position: relative;
+    overflow: hidden;
+  }
+  #aqiFill {
+    height: 100%;
+    width: 0%;
+    border-radius: 8px;
+    transition: width 0.5s, background 0.5s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #aqiText {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    font-size: 13px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  }
+
+  /* ===== توضیحات ===== */
+  .desc-label {
+    text-align: center;
+    font-size: 15px;
+    color: #a0a0c0;
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+
+  /* ===== پیش‌بینی ۵ روزه ===== */
+  .forecast-frame {
+    background: #16213e;
+    border: 2px solid rgba(255, 107, 157, 0.3);
+    border-radius: 20px;
+    padding: 15px;
+    margin-bottom: 15px;
+  }
+  .forecast-title {
+    color: #ffd700;
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+  #forecastContainer {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .forecast-day {
+    background: #0f0f2a;
+    border-radius: 10px;
+    padding: 10px 5px;
+    text-align: center;
+  }
+  .forecast-day .day-name {
+    font-size: 12px;
+    color: #a0a0c0;
+    margin-bottom: 5px;
+  }
+  .forecast-day .day-icon {
+    font-size: 26px;
+    margin-bottom: 5px;
+  }
+  .forecast-day .day-temp {
+    font-size: 11px;
+    color: #ffd700;
+    font-weight: bold;
+    direction: ltr;
+  }
+
+  /* ===== جزئیات ===== */
+  .details-frame {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    background: #16213e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    padding: 12px;
+    margin-bottom: 15px;
+  }
+  .detail-box {
+    background: #0f0f2a;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+  .detail-box .label {
+    font-size: 12px;
+    color: #a0a0c0;
+    margin-bottom: 5px;
+  }
+  .detail-box .value {
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+  }
+
+  /* ===== رویدادها ===== */
+  .events-frame {
+    background: #16213e;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+  }
+  .events-title {
+    color: #ffd700;
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  #eventsLabel {
+    font-size: 14px;
+    color: #fff;
+    line-height: 1.8;
+  }
+
+  /* ===== فوتر ===== */
+  .footer {
+    text-align: center;
+    color: #666688;
+    font-size: 12px;
+    padding: 10px;
+  }
+
+  /* ===== ریسپانسیو ===== */
+  @media (max-width: 768px) {
+    .container { padding: 15px 10px 30px; }
+    .forecaster-icon { font-size: 36px; }
+    .speech-bubble { font-size: 12px; padding: 10px; }
+    #forecastContainer { gap: 5px; }
+    .forecast-day { padding: 8px 3px; }
+    .forecast-day .day-icon { font-size: 20px; }
+    .forecast-day .day-temp { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- نوار جستجو -->
+  <div class="search-frame">
+    <input id="cityInput" type="text" placeholder="اسم شهر رو وارد کن..." onkeypress="if(event.key==='Enter') searchWeather()">
+    <button onclick="searchWeather()">🔍</button>
+  </div>
+
+  <!-- مرد هواشناس -->
+  <div class="forecaster-frame">
+    <div class="forecaster-icon">🧔‍♂️</div>
+    <div class="speech-bubble" id="speechBubble">سلام! اسم یه شهر رو وارد کن تا اطلاعات آب و هواش رو برات بخونم.</div>
+  </div>
+
+  <!-- صحنه آب و هوا -->
+  <div id="weatherScene">
+    <canvas id="sceneCanvas"></canvas>
+  </div>
+
+  <!-- اطلاعات بالا -->
+  <div class="top-info">
+    <div class="city-label" id="cityLabel">—</div>
+    <div class="temp-label" id="tempLabel">—°C</div>
+  </div>
+
+  <!-- کیفیت هوا -->
+  <div class="aqi-frame">
+    <div class="aqi-title">🌫️ کیفیت هوا (AQI)</div>
+    <div id="aqiBar">
+      <div id="aqiFill"></div>
+      <div id="aqiText">—</div>
+    </div>
+  </div>
+
+  <div class="desc-label" id="descLabel">اسم شهر رو وارد کن و جستجو بزن</div>
+
+  <!-- پیش‌بینی ۵ روزه -->
+  <div class="forecast-frame">
+    <div class="forecast-title">📅 پیش‌بینی ۵ روز آینده</div>
+    <div id="forecastContainer"></div>
+  </div>
+
+  <!-- جزئیات -->
+  <div class="details-frame">
+    <div class="detail-box">
+      <div class="label">🌅 طلوع</div>
+      <div class="value" id="sunriseLabel">—</div>
+    </div>
+    <div class="detail-box">
+      <div class="label">🌇 غروب</div>
+      <div class="value" id="sunsetLabel">—</div>
+    </div>
+    <div class="detail-box">
+      <div class="label">💨 باد</div>
+      <div class="value" id="windLabel">—</div>
+    </div>
+  </div>
+
+  <!-- رویدادهای مهم -->
+  <div class="events-frame">
+    <div class="events-title">🎉 رویدادهای مهم در راه</div>
+    <div id="eventsLabel">—</div>
+  </div>
+
+  <div class="footer">✨ ساخته شده با ❤️ توسط آدرین</div>
+</div>
+
+<canvas id="sceneCanvas" style="display:none;"></canvas>
+
+<script>
+  // ================= متغیرهای صحنه =================
+  const sceneCanvas = document.getElementById('weatherScene');
+  let sceneState = {
+    weatherCode: 0,
+    isNight: false,
+    cityName: ""
+  };
+
+  // ================= توابع کمکی =================
+  function getWeatherDesc(code) {
+    const descs = {
+      0: "آسمان صاف", 1: "کمی ابری", 2: "نیمه ابری", 3: "ابری",
+      45: "مه‌آلود", 48: "مه یخ‌زده",
+      51: "باران بسیار کم", 53: "باران کم", 55: "باران شدید",
+      61: "باران کم", 63: "باران متوسط", 65: "باران شدید",
+      71: "برف کم", 73: "برف متوسط", 75: "برف شدید",
+      80: "رگبار کم", 81: "رگبار متوسط", 82: "رگبار شدید",
+      95: "رعد و برق", 96: "رعد و برق با تگرگ", 99: "رعد و برق شدید"
+    };
+    return descs[code] || "نامشخص";
+  }
+
+  function getWeatherIcon(code) {
+    if ([0, 1].includes(code)) return "☀️";
+    if ([2, 3].includes(code)) return "☁️";
+    if ([45, 48].includes(code)) return "🌫️";
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return "🌧️";
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return "❄️";
+    if ([95, 96, 99].includes(code)) return "⛈️";
+    return "🌤️";
+  }
+
+  function getAQIInfo(aqi) {
+    if (aqi <= 15) return { text: "خیلی خوب / عالی", color: "#3498db" };
+    if (aqi <= 40) return { text: "عالی", color: "#2ecc71" };
+    if (aqi <= 100) return { text: "بد برای گروه‌های حساس", color: "#f39c12" };
+    if (aqi <= 200) return { text: "ناسالم", color: "#e74c3c" };
+    if (aqi <= 300) return { text: "بسیار ناسالم", color: "#8b4513" };
+    return { text: "مزخرف", color: "#9b59b6" };
+  }
+
+  // ================= رسم صحنه با Canvas =================
+  function drawScene() {
+    const canvas = sceneCanvas;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width = window.innerWidth > 600 ? 570 : window.innerWidth - 30;
+    const h = canvas.height = 360;
+    const code = sceneState.weatherCode;
+    const isNight = sceneState.isNight;
+    const city = sceneState.cityName.trim();
+
+    // ===== آسمان =====
+    let skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    if (isNight) {
+      skyGrad.addColorStop(0, '#0a0a2e');
+      skyGrad.addColorStop(1, '#1a1a4e');
+    } else if ([0, 1].includes(code)) {
+      skyGrad.addColorStop(0, '#4a90d9');
+      skyGrad.addColorStop(1, '#87ceeb');
+    } else if ([2, 3].includes(code)) {
+      skyGrad.addColorStop(0, '#6b7b8d');
+      skyGrad.addColorStop(1, '#9aa5b1');
+    } else if ([45, 48].includes(code)) {
+      skyGrad.addColorStop(0, '#8a8a8a');
+      skyGrad.addColorStop(1, '#b0b0b0');
+    } else if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
+      skyGrad.addColorStop(0, '#4a5568');
+      skyGrad.addColorStop(1, '#718096');
+    } else if ([71, 73, 75, 77, 85, 86].includes(code)) {
+      skyGrad.addColorStop(0, '#a0aec0');
+      skyGrad.addColorStop(1, '#e2e8f0');
+    } else if ([95, 96, 99].includes(code)) {
+      skyGrad.addColorStop(0, '#2d3748');
+      skyGrad.addColorStop(1, '#4a5568');
+    } else {
+      skyGrad.addColorStop(0, '#4a90d9');
+      skyGrad.addColorStop(1, '#87ceeb');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // ===== خورشید / ماه =====
+    if (isNight) {
+      ctx.fillStyle = '#f0e68c';
+      ctx.beginPath();
+      ctx.arc(w * 0.85, h * 0.13, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      [[0.15, 0.08], [0.3, 0.18], [0.5, 0.06], [0.7, 0.16], [0.1, 0.22], [0.45, 0.22]].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.arc(w * sx, h * sy, 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if ([0, 1, 2].includes(code)) {
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.arc(w * 0.85, h * 0.13, 30, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ===== ابرها =====
+    if ([2, 3, 45, 48, 51, 53, 55, 61, 63, 65, 71, 73, 75, 80, 81, 82, 85, 86, 95, 96, 99].includes(code)) {
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      [[0.15, 0.14, 38, 20], [0.25, 0.11, 48, 26], [0.42, 0.17, 33, 18], [0.55, 0.09, 43, 23], [0.7, 0.14, 36, 20]].forEach(([cx, cy, rx, ry]) => {
+        ctx.beginPath();
+        ctx.ellipse(w * cx, h * cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // ===== باران =====
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
+      ctx.strokeStyle = 'rgba(174,214,241,0.9)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 40; i++) {
+        let x = (i * 29) % w;
+        let y = h * 0.26 + (i * 19) % (h * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 5, y + 14);
+        ctx.stroke();
+      }
+    }
+
+    // ===== برف =====
+    if ([71, 73, 75, 77, 85, 86].includes(code)) {
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      for (let i = 0; i < 35; i++) {
+        let x = (i * 33) % w;
+        let y = h * 0.26 + (i * 17) % (h * 0.45);
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // ===== رعد =====
+    if ([95, 96, 99].includes(code)) {
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 4;
+      const pts = [[0.5, 0.23], [0.44, 0.38], [0.53, 0.44], [0.47, 0.6]];
+      ctx.beginPath();
+      ctx.moveTo(w * pts[0][0], h * pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(w * pts[i][0], h * pts[i][1]);
+      ctx.stroke();
+    }
+
+    // ===== زمین =====
+    const groundY = Math.floor(h * 0.7);
+    if ([71, 73, 75, 77, 85, 86].includes(code)) {
+      ctx.fillStyle = '#f0f0f0';
+      ctx.fillRect(0, groundY, w, h - groundY);
+    } else {
+      ctx.fillStyle = '#2d5a27';
+      ctx.fillRect(0, groundY, w, h - groundY);
+      ctx.fillStyle = '#3d7a35';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.15, groundY + 5, w * 0.3, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.8, groundY + 8, w * 0.25, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ===== نشانه‌های شهری =====
+    drawCityLandmarks(ctx, w, h, groundY, city, code);
+
+    // ===== آدمک‌ها =====
+    drawPeople(ctx, w, h, groundY, code);
+
+    // ===== خانه برای طوفان =====
+    if ([95, 96, 99].includes(code)) {
+      drawStormHouse(ctx, w, h, groundY);
+    }
+  }
+
+  // ================= توابع رسم =================
+  function drawApartment(ctx, x, groundY, width, height, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, groundY - height, width, height);
+    ctx.fillStyle = '#ffd700';
+    let rows = Math.floor(height / 14);
+    let cols = Math.floor(width / 12);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.fillRect(x + 4 + c * 12, groundY - height + 6 + r * 14, 6, 8);
+      }
+    }
+  }
+
+  function drawSmallHouse(ctx, x, groundY, width, height, wall, roof) {
+    ctx.fillStyle = wall;
+    ctx.fillRect(x, groundY - height, width, height);
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, groundY - height);
+    ctx.lineTo(x + width / 2, groundY - height - 18);
+    ctx.lineTo(x + width + 5, groundY - height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(x + width / 2 - 7, groundY - height + 8, 14, 12);
+    ctx.fillStyle = '#3e2723';
+    ctx.fillRect(x + width / 2 - 6, groundY - 18, 12, 18);
+  }
+
+  function drawMinaret(ctx, x, groundY, height, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, groundY - height, 6, height);
+    ctx.fillRect(x - 4, groundY - height + 10, 14, 4);
+    ctx.beginPath();
+    ctx.arc(x + 3, groundY - height - 5, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ===== نشانه‌های شهری =====
+  function drawCityLandmarks(ctx, w, h, groundY, city, code) {
+    const northCities = ["ساری", "گیلان", "گرگان", "رشت", "بابل", "آمل", "تنکابن", "انزلی", "لاهیجان", "چالوس", "نوشهر", "رامسر"];
+    const southCities = ["بندرعباس", "بوشهر", "چابهار", "اهواز", "آبادان", "خرمشهر", "بندر لنگه", "قشم", "کیش", "عسلویه", "جاسک"];
+
+    if (city.includes("اصفهان")) {
+      drawIsfahan(ctx, w, h, groundY);
+    } else if (city.includes("تبریز")) {
+      drawTabriz(ctx, w, h, groundY);
+    } else if (city.includes("تهران")) {
+      drawTehran(ctx, w, h, groundY);
+    } else if (city.includes("مشهد")) {
+      drawMashhad(ctx, w, h, groundY);
+    } else if (city.includes("شیراز")) {
+      drawShiraz(ctx, w, h, groundY);
+    } else if (city.includes("یزد")) {
+      drawYazd(ctx, w, h, groundY);
+    } else if (northCities.some(c => city.includes(c))) {
+      drawNorth(ctx, w, h, groundY);
+    } else if (southCities.some(c => city.includes(c))) {
+      drawSouth(ctx, w, h, groundY);
+    } else {
+      drawGenericCity(ctx, w, h, groundY);
+    }
+  }
+
+  // ===== اصفهان =====
+  function drawIsfahan(ctx, w, h, groundY) {
+    const bg = [[0.02, 40, 90], [0.1, 35, 75], [0.17, 42, 100], [0.25, 38, 80], [0.55, 40, 85], [0.63, 35, 70], [0.7, 42, 95], [0.78, 38, 80], [0.86, 40, 90], [0.93, 35, 70]];
+    bg.forEach(([x, wd, ht]) => drawApartment(ctx, w * x, groundY, wd, ht, x < 0.5 ? "#9090a0" : "#a0a0b0"));
+
+    const cx = w * 0.35;
+    ctx.fillStyle = '#c0a062';
+    ctx.fillRect(cx - 55, groundY - 10, 110, 10);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(cx - 45, groundY - 45, 90, 35);
+    ctx.fillStyle = '#3e2723';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx - 32 + i * 27, groundY - 25, 9, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2c5f2d';
+    ctx.beginPath();
+    ctx.arc(cx, groundY - 78, 38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath();
+    ctx.arc(cx, groundY - 78, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(cx, groundY - 78, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(cx - 2, groundY - 120, 4, 8);
+    drawMinaret(ctx, cx - 48, groundY - 40, 75, '#d4af37');
+    drawMinaret(ctx, cx + 45, groundY - 40, 75, '#d4af37');
+
+    for (let i = 0; i < 4; i++) drawSmallHouse(ctx, w * 0.58 + i * 35, groundY, 32, 28, "#c19a6b", "#8b4513");
+    ctx.fillStyle = '#3498db';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.35, groundY + 5, 32, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ===== تبریز =====
+  function drawTabriz(ctx, w, h, groundY) {
+    ctx.fillStyle = '#6b7b8d';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.05, groundY);
+    ctx.lineTo(w * 0.25, groundY - 100);
+    ctx.lineTo(w * 0.45, groundY - 60);
+    ctx.lineTo(w * 0.55, groundY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.18, groundY - 65);
+    ctx.lineTo(w * 0.25, groundY - 100);
+    ctx.lineTo(w * 0.32, groundY - 65);
+    ctx.closePath();
+    ctx.fill();
+
+    const bg = [[0.02, 35, 80], [0.1, 40, 95], [0.17, 35, 70], [0.55, 40, 90], [0.63, 35, 75], [0.7, 42, 100], [0.78, 38, 80], [0.86, 40, 95], [0.93, 35, 70]];
+    bg.forEach(([x, wd, ht]) => drawApartment(ctx, w * x, groundY, wd, ht, x < 0.5 ? "#9090a0" : "#a0a0b0"));
+
+    const cx = w * 0.72;
+    ctx.fillStyle = '#c0a062';
+    ctx.fillRect(cx - 30, groundY - 45, 60, 45);
+    ctx.fillStyle = '#a0522d';
+    ctx.beginPath();
+    ctx.moveTo(cx - 35, groundY - 45);
+    ctx.lineTo(cx, groundY - 60);
+    ctx.lineTo(cx + 35, groundY - 45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#8b7355';
+    for (let i = 0; i < 4; i++) ctx.fillRect(cx - 25 + i * 15, groundY - 40, 4, 30);
+    ctx.fillStyle = '#3498db';
+    ctx.beginPath();
+    ctx.ellipse(cx, groundY + 5, 40, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 3; i++) drawSmallHouse(ctx, w * 0.5 + i * 38, groundY, 30, 28, "#c19a6b", "#8b4513");
+  }
+
+  // ===== تهران =====
+  function drawTehran(ctx, w, h, groundY) {
+    ctx.fillStyle = '#7f8c8d';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.55, groundY);
+    ctx.lineTo(w * 0.72, groundY - 120);
+    ctx.lineTo(w * 0.85, groundY - 80);
+    ctx.lineTo(w * 0.95, groundY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.65, groundY - 85);
+    ctx.lineTo(w * 0.72, groundY - 120);
+    ctx.lineTo(w * 0.79, groundY - 85);
+    ctx.closePath();
+    ctx.fill();
+
+    const apartments = [[0.02, 35, 85], [0.09, 40, 100], [0.16, 35, 75], [0.23, 42, 105], [0.3, 38, 90], [0.37, 35, 80], [0.44, 40, 110], [0.51, 35, 85], [0.58, 42, 100], [0.65, 38, 90], [0.72, 35, 80], [0.79, 40, 105], [0.86, 38, 85], [0.93, 35, 75]];
+    apartments.forEach(([x, wd, ht], i) => {
+      const colors = ["#a0a0b0", "#b0b0c0", "#9090a0", "#c0c0d0"];
+      drawApartment(ctx, w * x, groundY, wd, ht, colors[i % 4]);
+    });
+
+    const cx = w * 0.18;
+    ctx.fillStyle = '#f0e68c';
+    ctx.fillRect(cx - 30, groundY - 65, 12, 65);
+    ctx.fillRect(cx + 18, groundY - 65, 12, 65);
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath();
+    ctx.ellipse(cx, groundY - 65, 30, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f0e68c';
+    ctx.fillRect(cx - 3, groundY - 90, 6, 15);
+    for (let i = 0; i < 3; i++) drawSmallHouse(ctx, w * 0.82 + i * 35, groundY, 30, 28, "#a0522d", "#3e2723");
+  }
+
+  // ===== مشهد =====
+  function drawMashhad(ctx, w, h, groundY) {
+    const bg = [[0.02, 35, 80], [0.09, 40, 95], [0.16, 35, 70], [0.23, 42, 100], [0.3, 38, 85], [0.78, 40, 95], [0.85, 35, 75], [0.93, 40, 90]];
+    bg.forEach(([x, wd, ht]) => drawApartment(ctx, w * x, groundY, wd, ht, "#9090a0"));
+
+    const cx = w * 0.52;
+    ctx.fillStyle = '#c0a062';
+    ctx.fillRect(cx - 65, groundY - 8, 130, 8);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(cx - 55, groundY - 45, 110, 37);
+    ctx.fillStyle = '#3e2723';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx - 38 + i * 38, groundY - 25, 11, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(cx, groundY - 82, 48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffed4e';
+    ctx.beginPath();
+    ctx.arc(cx, groundY - 82, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath();
+    ctx.arc(cx, groundY - 82, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(cx - 2, groundY - 130, 4, 10);
+    [-60, 60].forEach(offset => {
+      const mx = cx + offset;
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(mx - 3, groundY - 100, 6, 90);
+      ctx.fillRect(mx - 6, groundY - 80, 12, 4);
+      ctx.fillRect(mx - 6, groundY - 50, 12, 4);
+      ctx.beginPath();
+      ctx.arc(mx, groundY - 105, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    for (let i = 0; i < 2; i++) drawSmallHouse(ctx, w * 0.88 + i * 32, groundY, 28, 26, "#a0522d", "#3e2723");
+  }
+
+  // ===== شیراز =====
+  function drawShiraz(ctx, w, h, groundY) {
+    const bg = [[0.02, 35, 80], [0.09, 40, 95], [0.16, 35, 70], [0.72, 40, 90], [0.79, 35, 75], [0.86, 40, 100], [0.93, 38, 85]];
+    bg.forEach(([x, wd, ht]) => drawApartment(ctx, w * x, groundY, wd, ht, "#9090a0"));
+
+    const cx = w * 0.4;
+    ctx.fillStyle = '#c0a062';
+    ctx.fillRect(cx - 100, groundY - 10, 200, 10);
+    ctx.fillStyle = '#8b7355';
+    for (let i = 0; i < 7; i++) {
+      const sx = cx - 90 + i * 30;
+      ctx.fillRect(sx, groundY - 75, 8, 65);
+      ctx.fillRect(sx - 3, groundY - 77, 14, 5);
+      ctx.fillRect(sx - 2, groundY - 12, 12, 4);
+    }
+    ctx.fillStyle = '#a0522d';
+    ctx.fillRect(cx - 98, groundY - 83, 196, 6);
+    for (let i = 0; i < 3; i++) drawSmallHouse(ctx, w * 0.78 + i * 32, groundY, 28, 26, "#c19a6b", "#8b4513");
+  }
+
+  // ===== یزد =====
+  function drawYazd(ctx, w, h, groundY) {
+    const bg = [[0.02, 30, 70], [0.08, 35, 85], [0.15, 30, 65], [0.78, 35, 80], [0.85, 30, 70], [0.92, 35, 85]];
+    bg.forEach(([x, wd, ht]) => drawApartment(ctx, w * x, groundY, wd, ht, "#9090a0"));
+
+    for (let i = 0; i < 4; i++) {
+      const x = w * 0.22 + i * 50;
+      ctx.fillStyle = '#c19a6b';
+      ctx.fillRect(x, groundY - 45, 45, 45);
+      ctx.fillStyle = '#ffd700';
+      ctx.fillRect(x + 8, groundY - 35, 10, 10);
+      ctx.fillStyle = '#a0522d';
+      ctx.fillRect(x + 15, groundY - 80, 14, 35);
+      ctx.fillRect(x + 10, groundY - 85, 24, 8);
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = w * 0.5 + i * 32;
+      ctx.fillStyle = '#8b7355';
+      ctx.beginPath();
+      ctx.ellipse(x + 12, groundY - 30, 12, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ===== شمال =====
+  function drawNorth(ctx, w, h, groundY) {
+    const bg = [[0.02, 35, 75], [0.09, 40, 90], [0.16, 35, 70], [0.23, 38, 85], [0.78, 40, 95], [0.85, 35, 75], [0.93, 40, 90]];
+    bg.forEach(([x, wd, ht]) => drawApartment(ctx, w * x, groundY, wd, ht, "#9090a0"));
+
+    ctx.fillStyle = '#1e90ff';
+    ctx.fillRect(0, groundY - 5, w * 0.55, 35);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const x = i * 30;
+      ctx.beginPath();
+      ctx.moveTo(x, groundY + 3);
+      ctx.lineTo(x + 15, groundY + 3);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 3; i++) drawSmallHouse(ctx, w * 0.5 + i * 35, groundY, 30, 28, "#a0522d", "#3e2723");
+    for (let i = 0; i < 2; i++) drawApartment(ctx, w * 0.62 + i * 45, groundY, 40, 100, "#e0e0e0");
+  }
+
+  // ===== جنوب =====
+  function drawSouth(ctx, w, h, groundY) {
+    const bg = [[0.02, 35, 75], [0.09, 40, 90], [0.16, 35, 70], [0.23, 38, 85], [0.78, 40, 95], [0.85, 35, 75], [0.93, 40, 90]];
+    bg.forEach(([x, wd, ht]) => drawApartment(ctx, w * x, groundY, wd, ht, "#9090a0"));
+
+    ctx.fillStyle = '#00bfff';
+    ctx.fillRect(0, groundY - 5, w * 0.55, 35);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const x = i * 30;
+      ctx.beginPath();
+      ctx.moveTo(x, groundY + 3);
+      ctx.lineTo(x + 15, groundY + 3);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 2; i++) {
+      const x = w * 0.1 + i * 55;
+      ctx.fillStyle = '#8b4513';
+      ctx.fillRect(x, groundY - 70, 8, 70);
+      ctx.fillStyle = '#228b22';
+      ctx.beginPath();
+      ctx.ellipse(x + 4, groundY - 75, 28, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x - 15, groundY - 68, 22, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + 22, groundY - 68, 22, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 2; i++) drawSmallHouse(ctx, w * 0.55 + i * 35, groundY, 28, 25, "#a0522d", "#3e2723");
+    for (let i = 0; i < 2; i++) drawApartment(ctx, w * 0.65 + i * 42, groundY, 38, 95, "#e0e0e0");
+  }
+
+  // ===== شهر عمومی =====
+  function drawGenericCity(ctx, w, h, groundY) {
+    const bg = [[0.02, 35, 80], [0.1, 40, 95], [0.18, 35, 70], [0.26, 42, 100], [0.34, 38, 85], [0.42, 35, 75], [0.5, 40, 95], [0.58, 35, 80], [0.66, 42, 105], [0.74, 38, 85], [0.82, 35, 75], [0.9, 40, 90]];
+    bg.forEach(([x, wd, ht], i) => {
+      const colors = ["#a0a0b0", "#b0b0c0", "#9090a0", "#c0c0d0"];
+      drawApartment(ctx, w * x, groundY, wd, ht, colors[i % 4]);
+    });
+    for (let i = 0; i < 3; i++) drawSmallHouse(ctx, w * 0.3 + i * 35, groundY, 30, 28, "#a0522d", "#3e2723");
+  }
+
+  // ===== آدمک‌ها =====
+  function drawPeople(ctx, w, h, groundY, code) {
+    if ([0, 1, 2, 3].includes(code)) {
+      drawManShortSleeve(ctx, w * 0.5, groundY);
+    } else if ([45, 48, 51, 53, 55, 61, 63, 65, 71, 73, 75, 77, 80, 81, 82, 85, 86].includes(code)) {
+      drawWomanCoat(ctx, w * 0.5, groundY);
+    }
+  }
+
+  function drawWomanCoat(ctx, x, groundY) {
+    const baseY = groundY + 30;
+    ctx.fillStyle = '#c0392b';
+    roundRect(ctx, x - 20, baseY - 60, 40, 70, 8);
+    ctx.fillStyle = '#8b0000';
+    ctx.fillRect(x - 20, baseY - 60, 40, 8);
+    ctx.fillStyle = '#ffd700';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(x, baseY - 40 + i * 15, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2c3e50';
+    ctx.fillRect(x - 12, baseY + 5, 8, 25);
+    ctx.fillRect(x + 4, baseY + 5, 8, 25);
+    ctx.fillStyle = '#1a1a1a';
+    roundRect(ctx, x - 15, baseY + 27, 14, 8, 3);
+    roundRect(ctx, x + 2, baseY + 27, 14, 8, 3);
+    ctx.fillStyle = '#f5d0a9';
+    ctx.beginPath();
+    ctx.arc(x, baseY - 78, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath();
+    ctx.arc(x - 5, baseY - 80, 2, 0, Math.PI * 2);
+    ctx.arc(x + 5, baseY - 80, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3d2b1f';
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - 85, 17, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(x - 17, baseY - 85, 34, 20);
+    ctx.fillStyle = '#8e44ad';
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - 95, 15, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f5d0a9';
+    ctx.beginPath();
+    ctx.ellipse(x - 22, baseY - 40, 6, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 22, baseY - 40, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawManShortSleeve(ctx, x, groundY) {
+    const baseY = groundY + 30;
+    ctx.fillStyle = '#34495e';
+    ctx.fillRect(x - 18, baseY - 20, 36, 25);
+    ctx.fillStyle = '#f5d0a9';
+    ctx.fillRect(x - 14, baseY + 5, 10, 28);
+    ctx.fillRect(x + 4, baseY + 5, 10, 28);
+    ctx.fillStyle = '#1a1a1a';
+    roundRect(ctx, x - 17, baseY + 30, 15, 8, 3);
+    roundRect(ctx, x + 2, baseY + 30, 15, 8, 3);
+    ctx.fillStyle = '#3498db';
+    roundRect(ctx, x - 20, baseY - 60, 40, 45, 5);
+    ctx.fillRect(x - 28, baseY - 60, 12, 20);
+    ctx.fillRect(x + 16, baseY - 60, 12, 20);
+    ctx.fillStyle = '#f5d0a9';
+    ctx.beginPath();
+    ctx.ellipse(x - 28, baseY - 35, 6, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 28, baseY - 35, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, baseY - 78, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath();
+    ctx.arc(x - 5, baseY - 80, 2, 0, Math.PI * 2);
+    ctx.arc(x + 5, baseY - 80, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - 86, 16, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawStormHouse(ctx, w, h, groundY) {
+    const houseX = w * 0.15;
+    const houseW = 140;
+    const houseH = 100;
+    const houseY = groundY - houseH;
+    ctx.fillStyle = '#5d4037';
+    ctx.fillRect(houseX, houseY, houseW, houseH);
+    ctx.fillStyle = '#3e2723';
+    ctx.beginPath();
+    ctx.moveTo(houseX - 10, houseY);
+    ctx.lineTo(houseX + houseW / 2, houseY - 50);
+    ctx.lineTo(houseX + houseW + 10, houseY);
+    ctx.closePath();
+    ctx.fill();
+    const chimneyX = houseX + houseW - 30;
+    const chimneyY = houseY - 40;
+    ctx.fillStyle = '#8d6e63';
+    ctx.fillRect(chimneyX, chimneyY, 20, 45);
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(houseX + 20, houseY + 30, 25, 25);
+    ctx.fillRect(houseX + houseW - 45, houseY + 30, 25, 25);
+    ctx.fillStyle = '#3e2723';
+    ctx.fillRect(houseX + houseW / 2 - 15, houseY + 45, 30, 55);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    for (let i = 0; i < 4; i++) {
+      const smokeX = chimneyX + 10 + (i * 8) % 15;
+      const smokeY = chimneyY - 10 - i * 15;
+      ctx.beginPath();
+      ctx.arc(smokeX, smokeY, 8 + i * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ================= هواشناس با صدای فارسی =================
+  let currentUtterance = null;
+  const speechBubble = document.getElementById('speechBubble');
+
+  function speak(text) {
+    if (!('speechSynthesis' in window)) {
+      console.warn('Web Speech API پشتیبانی نمی‌شه');
+      return;
+    }
+
+    // توقف صدای قبلی
+    window.speechSynthesis.cancel();
+
+    // حذف حالت speaking
+    speechBubble.classList.remove('speaking');
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'fa-IR';
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+
+    // پیدا کردن صدای فارسی (اگه موجود باشه)
+    const voices = window.speechSynthesis.getVoices();
+    const persianVoice = voices.find(v => v.lang && v.lang.startsWith('fa'));
+    if (persianVoice) {
+      utterance.voice = persianVoice;
+    }
+
+    utterance.onstart = () => {
+      speechBubble.classList.add('speaking');
+    };
+    utterance.onend = () => {
+      speechBubble.classList.remove('speaking');
+    };
+    utterance.onerror = (e) => {
+      console.warn('خطای صدا:', e);
+      speechBubble.classList.remove('speaking');
+    };
+
+    currentUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // ================= دریافت اطلاعات آب و هوا =================
+  async function searchWeather() {
+    const city = document.getElementById('cityInput').value.trim();
+    if (!city) {
+      document.getElementById('descLabel').textContent = '⚠️ لطفاً اسم شهر رو وارد کن!';
+      return;
+    }
+
+    document.getElementById('descLabel').textContent = `🔄 در حال دریافت اطلاعات برای «${city}»...`;
+
+    try {
+      // ۱. پیدا کردن مختصات شهر
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=fa`;
+      const geoResp = await fetch(geoUrl);
+      const geoData = await geoResp.json();
+
+      if (!geoData.results || geoData.results.length === 0) {
+        document.getElementById('descLabel').textContent = '❌ شهر پیدا نشد! اسم شهر رو درست وارد کن.';
+        speechBubble.textContent = '❌ شهر پیدا نشد! اسم شهر رو درست وارد کن.';
+        speak('شهر پیدا نشد. اسم شهر رو درست وارد کن.');
+        return;
+      }
+
+      const lat = geoData.results[0].latitude;
+      const lon = geoData.results[0].longitude;
+      const cityName = geoData.results[0].name;
+
+      // ۲. گرفتن اطلاعات آب و هوا
+      const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset&timezone=auto&forecast_days=6`;
+      const weatherResp = await fetch(weatherUrl);
+      const weatherData = await weatherResp.json();
+
+      // ۳. گرفتن کیفیت هوا
+      const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi`;
+      const airResp = await fetch(airUrl);
+      const airData = await airResp.json();
+
+      updateUI(cityName, weatherData, airData);
+
+    } catch (err) {
+      console.error(err);
+      document.getElementById('descLabel').textContent = '❌ خطا در دریافت اطلاعات. اینترنتت رو چک کن.';
+      speechBubble.textContent = '❌ خطا در دریافت اطلاعات. اینترنتت رو چک کن.';
+      speak('خطا در دریافت اطلاعات. اینترنتت رو چک کن.');
+    }
+  }
+
+  // ================= به‌روزرسانی UI =================
+  function updateUI(city, weatherData, airData) {
+    const current = weatherData.current;
+    const daily = weatherData.daily;
+    const aqi = airData.current ? airData.current.us_aqi : 0;
+
+    // تشخیص شب یا روز
+    const nowHour = new Date().getHours();
+    const sunrise = daily.sunrise[0];
+    const sunset = daily.sunset[0];
+    let isNight = false;
+    try {
+      const srH = parseInt(sunrise.split('T')[1].split(':')[0]);
+      const ssH = parseInt(sunset.split('T')[1].split(':')[0]);
+      isNight = nowHour < srH || nowHour >= ssH;
+    } catch (e) {}
+
+    // به‌روزرسانی صحنه
+    sceneState.weatherCode = current.weather_code;
+    sceneState.isNight = isNight;
+    sceneState.cityName = city;
+    drawScene();
+
+    // اطلاعات بالا
+    document.getElementById('cityLabel').textContent = city;
+    document.getElementById('tempLabel').textContent = `${current.temperature_2m.toFixed(1)}°C`;
+
+    // کیفیت هوا
+    const aqiInfo = getAQIInfo(aqi);
+    const aqiFill = document.getElementById('aqiFill');
+    const aqiText = document.getElementById('aqiText');
+    const fillPct = Math.min(aqi / 300, 1) * 100;
+    aqiFill.style.width = fillPct + '%';
+    aqiFill.style.background = aqiInfo.color;
+    aqiText.textContent = `AQI: ${aqi} - ${aqiInfo.text}`;
+
+    // توضیحات
+    const desc = getWeatherDesc(current.weather_code);
+    document.getElementById('descLabel').textContent = desc;
+
+    // جزئیات
+    document.getElementById('sunriseLabel').textContent = sunrise.split('T')[1].slice(0, 5);
+    document.getElementById('sunsetLabel').textContent = sunset.split('T')[1].slice(0, 5);
+    document.getElementById('windLabel').textContent = `${current.wind_speed_10m.toFixed(0)} km/h`;
+
+    // پیش‌بینی ۵ روزه
+    updateForecast(daily);
+
+    // رویدادها
+    updateEvents();
+
+    // متن هواشناس
+    updateForecasterText(city, current, aqi, desc);
+  }
+
+  // ================= پیش‌بینی ۵ روزه =================
+  function updateForecast(daily) {
+    const container = document.getElementById('forecastContainer');
+    container.innerHTML = '';
+    const dayNames = ['امروز', 'فردا', 'پس‌فردا', 'روز ۴', 'روز ۵'];
+    for (let i = 0; i < 5; i++) {
+      const day = document.createElement('div');
+      day.className = 'forecast-day';
+      day.innerHTML = `
+        <div class="day-name">${dayNames[i]}</div>
+        <div class="day-icon">${getWeatherIcon(daily.weather_code[i])}</div>
+        <div class="day-temp">${Math.round(daily.temperature_2m_min[i])}° / ${Math.round(daily.temperature_2m_max[i])}°</div>
+      `;
+      container.appendChild(day);
+    }
+  }
+
+  // ================= رویدادهای مهم =================
+  function updateEvents() {
+    const today = new Date();
+    const events = [];
+
+    const checkEvent = (month, day, name, emoji) => {
+      let eventDate = new Date(today.getFullYear(), month - 1, day);
+      if (eventDate < today) eventDate = new Date(today.getFullYear() + 1, month - 1, day);
+      const days = Math.ceil((eventDate - today) / (1000 * 60 * 60 * 24));
+      if (days >= 0 && days <= 5) {
+        events.push(`${emoji} ${name}: ${days} روز دیگه`);
+      }
+    };
+
+    checkEvent(12, 25, 'کریسمس', '🎄');
+    checkEvent(1, 1, 'سال نو میلادی', '🎆');
+    checkEvent(10, 31, 'هالووین', '🎃');
+    checkEvent(2, 14, 'ولنتاین', '💖');
+
+    const label = document.getElementById('eventsLabel');
+    if (events.length > 0) {
+      label.textContent = events.join('\n');
+    } else {
+      label.textContent = 'رویداد مهمی در ۵ روز آینده نیست.';
+    }
+  }
+
+  // ================= متن هواشناس =================
+  function updateForecasterText(city, current, aqi, desc) {
+    const temp = current.temperature_2m;
+    const wind = current.wind_speed_10m;
+    const hum = current.relative_humidity_2m;
+
+    let aqiText;
+    if (aqi <= 15) aqiText = 'هوا خیلی خوب و عالیه';
+    else if (aqi <= 40) aqiText = 'هوا عالیه';
+    else if (aqi <= 100) aqiText = 'هوا برای بعضی‌ها بد است';
+    else if (aqi <= 200) aqiText = 'هوا ناسالمه';
+    else if (aqi <= 300) aqiText = 'هوا خیلی ناسالمه';
+    else aqiText = 'هوا خیلی خیلی ناسالمه';
+
+    const text = `سلام! من هواشناس هستم.\n\nدر شهر ${city}، الان ${desc} است.\nدما ${temp.toFixed(0)} درجه سانتی‌گراد است.\nرطوبت ${hum} درصد و سرعت باد ${wind.toFixed(0)} کیلومتر بر ساعت است.\nکیفیت هوا: ${aqiText} با شاخص ${aqi}.\n\nتوصیه: لباس مناسب بپوش و مراقب خودت باش.`;
+
+    speechBubble.textContent = text;
+    speak(text);
+  }
+
+  // ================= شروع =================
+  window.addEventListener('load', () => {
+    drawScene();
+    // پیش‌بارگذاری صداهای فارسی
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    drawScene();
+  });
+
+})();
+</script>
+
+</body>
+</html>
