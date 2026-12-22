@@ -546,7 +546,7 @@ function drawCityLandmarks(c, w, h, groundY, city) {
   else drawGenericCity(c, w, h, groundY);
 }
 
-/* --- City specific drawings (ported) --- */
+/* --- City specific drawings --- */
 function drawIsfahan(c, w, h, groundY) {
   const bg = [[0.02,40,90],[0.1,35,75],[0.17,42,100],[0.25,38,80],[0.55,40,85],[0.63,35,70],[0.7,42,95],[0.78,38,80],[0.86,40,90],[0.93,35,70]];
   for (const [x, wd, ht] of bg) drawApartment(c, w*x, groundY, wd, ht, x < 0.5 ? "#9090a0" : "#a0a0b0");
@@ -790,7 +790,7 @@ function drawHouse(c, w, h, groundY) {
 }
 
 /* ============================================================
-   TTS (Web Speech API instead of edge-tts)
+   TTS (Web Speech API)
    ============================================================ */
 function speak(text) {
   if (!("speechSynthesis" in window)) {
@@ -800,13 +800,13 @@ function speak(text) {
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    // try to find a Persian voice
     const voices = window.speechSynthesis.getVoices();
     const faVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("fa"));
     if (faVoice) utter.voice = faVoice;
     utter.lang = "fa-IR";
-    utter.rate = 0.9;
+    utter.rate = 0.95;
     utter.pitch = 1.0;
+    utter.volume = 1.0;
     window.speechSynthesis.speak(utter);
   } catch (e) {
     console.log("خطا در تولید صدا:", e);
@@ -889,27 +889,36 @@ function updateEvents() {
 }
 
 /* ============================================================
-   FORECASTER SPEECH
+   FORECASTER SPEECH (full sentences, natural)
    ============================================================ */
 function updateForecasterText(city, current, aqi, desc) {
-  const temp = current.temperature_2m;
-  const wind = current.wind_speed_10m;
+  const temp = Math.round(current.temperature_2m);
+  const feelsLike = Math.round(current.apparent_temperature ?? current.temperature_2m);
+  const wind = Math.round(current.wind_speed_10m);
   const hum = current.relative_humidity_2m;
+
   let aqiText;
-  if (aqi <= 15) aqiText = "هوا خیلی خوب و عالیه";
-  else if (aqi <= 40) aqiText = "هوا عالیه";
-  else if (aqi <= 100) aqiText = "هوا برای بعضی‌ها بد است";
-  else if (aqi <= 200) aqiText = "هوا ناسالمه";
-  else if (aqi <= 300) aqiText = "هوا خیلی ناسالمه";
-  else aqiText = "هوا خیلی خیلی ناسالمه";
+  if (aqi <= 15) aqiText = "هوا خیلی خوب و عالیه و می‌تونی راحت بری بیرون";
+  else if (aqi <= 40) aqiText = "هوا عالیه و برای همه مناسب هست";
+  else if (aqi <= 100) aqiText = "هوا برای بعضی از افراد حساس یه کم بد هست";
+  else if (aqi <= 200) aqiText = "هوا ناسالمه و بهتره زیاد بیرون نمونی";
+  else if (aqi <= 300) aqiText = "هوا خیلی ناسالمه و باید حواست رو جمع کنی";
+  else aqiText = "هوا خیلی خیلی ناسالمه و اصلاً توصیه نمی‌کنم بری بیرون";
+
+  let advice;
+  if (temp >= 35) advice = "پس حتماً آب زیاد بخور و از زیر آفتاب مستقیم دوری کن.";
+  else if (temp >= 25) advice = "پس لباس خنک بپوش و از این هوای خوب لذت ببر.";
+  else if (temp >= 15) advice = "پس یه لباس معمولی و راحت برات کافیه.";
+  else if (temp >= 5) advice = "پس یه کاپشن یا ژاکت گرم همراهت باشه.";
+  else advice = "پس حتماً لباس گرم بپوش و خودت رو خوب بپوشون.";
 
   const text =
-    `سلام! من هواشناس هستم.\n\n` +
-    `در شهر ${city}، الان ${desc} است.\n` +
-    `دما ${Math.round(temp)} درجه سانتی‌گراد است.\n` +
-    `رطوبت ${hum} درصد و سرعت باد ${Math.round(wind)} کیلومتر بر ساعت است.\n` +
-    `کیفیت هوا: ${aqiText} با شاخص ${aqi}.\n\n` +
-    `توصیه: لباس مناسب بپوش و مراقب خودت باش.`;
+    `سلام دوست من! من هواشناس هستم و الان می‌خوام وضعیت آب و هوای شهر ${city} رو برات توضیح بدم.\n\n` +
+    `در حال حاضر در شهر ${city}، آسمان ${desc} است و دمای هوا حدود ${temp} درجه سانتی‌گراد هست. ` +
+    `اگر بخوایم دقیق‌تر بگیم، دمایی که احساس می‌شه حدود ${feelsLike} درجه است. ` +
+    `رطوبت هوا ${hum} درصد هست و سرعت باد هم حدود ${wind} کیلومتر بر ساعت می‌رسه.\n\n` +
+    `از نظر کیفیت هوا هم باید بگم که ${aqiText}، و شاخص کیفیت هوا ${aqi} هست.\n\n` +
+    `${advice} امیدوارم روز خوبی داشته باشی و مراقب خودت باشی.`;
 
   document.getElementById("speechBubble").textContent = text;
   speak(text);
@@ -919,7 +928,6 @@ function updateForecasterText(city, current, aqi, desc) {
    WEATHER API
    ============================================================ */
 async function fetchWeather(city) {
-  // 1) Geocoding
   const geoUrl = "https://geocoding-api.open-meteo.com/v1/search";
   const geoResp = await fetch(`${geoUrl}?name=${encodeURIComponent(city)}&count=1&language=fa`);
   if (!geoResp.ok) throw new Error("خطا در دریافت موقعیت شهر");
@@ -929,7 +937,6 @@ async function fetchWeather(city) {
   }
   const { latitude: lat, longitude: lon, name: cityName } = geoData.results[0];
 
-  // 2) Weather
   const weatherUrl = "https://api.open-meteo.com/v1/forecast";
   const weatherParams = new URLSearchParams({
     latitude: lat,
@@ -943,7 +950,6 @@ async function fetchWeather(city) {
   if (!wResp.ok) throw new Error("خطا در دریافت اطلاعات هوا");
   const weatherData = await wResp.json();
 
-  // 3) Air quality
   const airUrl = "https://air-quality-api.open-meteo.com/v1/air-quality";
   const airParams = new URLSearchParams({
     latitude: lat, longitude: lon,
@@ -953,7 +959,7 @@ async function fetchWeather(city) {
   try {
     const aResp = await fetch(`${airUrl}?${airParams.toString()}`);
     if (aResp.ok) airData = await aResp.json();
-  } catch (e) { /* ignore air quality errors */ }
+  } catch (e) { /* ignore */ }
 
   return {
     city: cityName,
@@ -999,7 +1005,6 @@ function onWeatherReceived(data) {
   const city = data.city;
   const air = data.air || {};
 
-  // Night detection
   const nowHour = new Date().getHours();
   let isNight = false;
   try {
@@ -1010,30 +1015,23 @@ function onWeatherReceived(data) {
     isNight = nowHour < sunriseH || nowHour >= sunsetH;
   } catch (e) { /* ignore */ }
 
-  // Scene
   sceneState = { weatherCode: current.weather_code, isNight, cityName: city };
   drawScene();
 
-  // Top labels
   document.getElementById("cityLabel").textContent = city;
   document.getElementById("tempLabel").textContent = `${current.temperature_2m.toFixed(1)}°C`;
   const desc = getWeatherDesc(current.weather_code);
   document.getElementById("descLabel").textContent = desc;
 
-  // Details
   document.getElementById("sunriseVal").textContent = daily.sunrise[0].split("T")[1].slice(0, 5);
   document.getElementById("sunsetVal").textContent = daily.sunset[0].split("T")[1].slice(0, 5);
   document.getElementById("windVal").textContent = `${Math.round(current.wind_speed_10m)} km/h`;
 
-  // AQI
   const aqi = air.us_aqi || 0;
   aqiValue = aqi;
   drawAqiBar();
 
-  // Forecaster
   updateForecasterText(city, current, aqi, desc);
-
-  // Forecast & events
   updateForecast(daily);
   updateEvents();
 }
@@ -1046,13 +1044,11 @@ function init() {
   drawAqiBar();
   updateEvents();
 
-  // Search events
   document.getElementById("searchBtn").addEventListener("click", searchWeather);
   document.getElementById("cityInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter") searchWeather();
   });
 
-  // Handle voices loading
   if ("speechSynthesis" in window) {
     window.speechSynthesis.onvoiceschanged = () => {};
   }
