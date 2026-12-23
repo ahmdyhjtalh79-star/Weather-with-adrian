@@ -156,7 +156,7 @@
     50% { box-shadow: 0 0 0 10px rgba(231,76,60,0); }
   }
 
-  /* Schools & Offices — Official links only */
+  /* Schools & Offices — کارت اطلاعاتی */
   .status-frame {
     background: var(--panel);
     border: 2px solid rgba(255, 215, 0, 0.35);
@@ -165,37 +165,84 @@
   }
   .status-title {
     font-size: 14px; font-weight: bold; color: var(--gold);
-    margin-bottom: 8px;
-  }
-  .status-note {
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.8;
     margin-bottom: 10px;
-    padding: 8px;
-    background: rgba(255,215,0,0.06);
-    border-radius: 8px;
-    border-right: 3px solid var(--gold);
   }
-  .status-links {
+  .status-calendar {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 8px;
-  }
-  .status-link {
-    display: block;
     background: var(--panel2);
-    color: #cfe8ff;
-    text-decoration: none;
     padding: 10px 12px;
     border-radius: 10px;
-    font-size: 13px;
+    margin-bottom: 10px;
     border: 1px solid rgba(255,255,255,0.1);
-    transition: background .15s, border-color .15s;
   }
-  .status-link:hover {
-    background: #1a2a4a;
-    border-color: var(--pink);
+  .status-calendar.holiday {
+    border-color: var(--red);
+    background: rgba(231,76,60,0.1);
+  }
+  .status-calendar.normal {
+    border-color: var(--green);
+    background: rgba(46,204,113,0.08);
+  }
+  .cal-icon { font-size: 20px; }
+  .cal-text { font-size: 13px; font-weight: bold; }
+
+  .status-province {
+    background: var(--panel2);
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .province-name {
+    font-size: 15px;
+    font-weight: bold;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .province-detail {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .status-links-text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .link-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    padding: 6px 8px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 6px;
+  }
+  .link-label {
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .link-value {
+    color: #cfe8ff;
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .link-value:hover {
+    color: var(--pink);
+    text-decoration: underline;
+  }
+
+  .status-disclaimer {
+    font-size: 10px;
+    color: #8888aa;
+    line-height: 1.6;
+    padding: 8px;
+    background: rgba(255,215,0,0.04);
+    border-radius: 6px;
+    border-right: 2px solid var(--gold);
   }
 
   .scene-wrap {
@@ -325,23 +372,40 @@
     <button id="speakBtn" class="speak-btn" title="پخش / قطع صدا">🔊</button>
   </div>
 
-  <!-- وضعیت مدارس و ادارات — فقط لینک رسمی، بدون حدس -->
+  <!-- وضعیت مدارس و ادارات — کارت اطلاعاتی -->
   <div class="status-frame">
     <div class="status-title">🏫 وضعیت مدارس و ادارات</div>
-    <div class="status-note">
-      ⚠️ این بخش <b>حدس نمی‌زند</b>. تعطیلی مدارس و ادارات در ایران موردی و توسط
-      <b>استانداری</b> و <b>آموزش‌وپرورش</b> اعلام می‌شود. از لینک‌های رسمی زیر چک کن:
+
+    <div class="status-calendar" id="calendarStatus">
+      <span class="cal-icon">📅</span>
+      <span class="cal-text" id="calendarText">در حال بررسی تقویم...</span>
     </div>
-    <div class="status-links">
-      <a id="eduLink" class="status-link" target="_blank" rel="noopener" href="https://medu.gov.ir">
-        🏫 سایت آموزش و پرورش
-      </a>
-      <a id="shadLink" class="status-link" target="_blank" rel="noopener" href="https://shad.ir">
-        📱 سامانه شاد (اطلاعیه رسمی مدارس)
-      </a>
-      <a id="govLink" class="status-link" target="_blank" rel="noopener" href="https://www.google.com/search?q=تعطیلی+مدارس+و+ادارات">
-        🏢 استانداری / اطلاعیه تعطیلی
-      </a>
+
+    <div class="status-province" id="provinceInfo">
+      <div class="province-name" id="provinceName">—</div>
+      <div class="province-detail" id="provinceDetail">
+        وضعیت تعطیلی مدارس و ادارات این استان از طریق مراجع رسمی اعلام می‌شود.
+      </div>
+    </div>
+
+    <div class="status-links-text">
+      <div class="link-row">
+        <span class="link-label">🏫 آموزش و پرورش:</span>
+        <a id="eduLinkText" class="link-value" target="_blank" rel="noopener" href="#">—</a>
+      </div>
+      <div class="link-row">
+        <span class="link-label">📱 سامانه شاد:</span>
+        <a id="shadLinkText" class="link-value" target="_blank" rel="noopener" href="https://shad.ir">shad.ir</a>
+      </div>
+      <div class="link-row">
+        <span class="link-label">🏢 استانداری:</span>
+        <a id="govLinkText" class="link-value" target="_blank" rel="noopener" href="#">—</a>
+      </div>
+    </div>
+
+    <div class="status-disclaimer">
+      ⚠️ تعطیلی‌های موردی (آلودگی هوا، سرما، انرژی) توسط استانداری و آموزش‌وپرورش اعلام می‌شود.
+      این صفحه فقط اطلاعات پایه را نمایش می‌دهد و حدسی نمی‌زند.
     </div>
   </div>
 
@@ -522,7 +586,6 @@ function drawScene() {
     ctx.fill();
   }
 
-  // Fog overlay
   if ([45, 48].includes(code)) {
     ctx.fillStyle = "rgba(220,220,230,0.35)";
     for (let i = 0; i < 6; i++) {
@@ -824,11 +887,9 @@ function drawGenericCity(c, w, h, groundY) {
    PEOPLE — انتخاب شخصیت بر اساس هوا
    ============================================================ */
 function drawPeople(c, w, h, groundY, code) {
-  // هوای صاف و گرم → مرد آستین کوتاه
   if ([0, 1, 2].includes(code)) {
     drawManShortSleeve(c, w * 0.5, groundY);
   }
-  // مه، طوفان، باران، برف → زن با پابند برفی (یَخ‌شکن)
   else if ([3, 45, 48, 51, 53, 55, 61, 63, 65, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99].includes(code)) {
     drawWomanCoat(c, w * 0.5, groundY, true);
   }
@@ -839,20 +900,16 @@ function drawPeople(c, w, h, groundY, code) {
 
 function drawWomanCoat(c, x, groundY, withSpikes = false) {
   const baseY = groundY + 30;
-  // پالتوی قرمز
   c.fillStyle = "#c0392b";
   roundRect(c, x - 20, baseY - 60, 40, 70, 8); c.fill();
   c.fillStyle = "#8b0000"; c.fillRect(x - 20, baseY - 60, 40, 8);
   c.fillStyle = "#ffd700";
   for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x, baseY - 40 + i*15, 2, 0, Math.PI*2); c.fill(); }
-  // شلوار
   c.fillStyle = "#2c3e50"; c.fillRect(x - 12, baseY + 5, 8, 25); c.fillRect(x + 4, baseY + 5, 8, 25);
-  // پوتین / کفش
   c.fillStyle = "#1a1a1a";
   roundRect(c, x - 15, baseY + 27, 14, 8, 3); c.fill();
   roundRect(c, x + 2, baseY + 27, 14, 8, 3); c.fill();
 
-  // 🥾 پابند برفی (یَخ‌شکن) — خطوط دندانه‌دار زیر کفش‌ها
   if (withSpikes) {
     c.strokeStyle = "#c0c0c0";
     c.lineWidth = 2;
@@ -869,20 +926,16 @@ function drawWomanCoat(c, x, groundY, withSpikes = false) {
     c.beginPath(); c.moveTo(x + 1, baseY + 35); c.lineTo(x + 16, baseY + 35); c.stroke();
   }
 
-  // سر و صورت
   c.fillStyle = "#f5d0a9"; c.beginPath(); c.arc(x, baseY - 78, 16, 0, Math.PI*2); c.fill();
   c.fillStyle = "#1a1a1a";
   c.beginPath(); c.arc(x - 5, baseY - 80, 2, 0, Math.PI*2); c.fill();
   c.beginPath(); c.arc(x + 5, baseY - 80, 2, 0, Math.PI*2); c.fill();
-  // مو
   c.fillStyle = "#3d2b1f";
   c.beginPath(); c.ellipse(x, baseY - 85, 17, 14, 0, 0, Math.PI*2); c.fill();
   c.fillRect(x - 17, baseY - 85, 34, 20);
-  // شال / روسری بنفش
   c.fillStyle = "#8e44ad";
   c.beginPath(); c.ellipse(x, baseY - 95, 15, 10, 0, 0, Math.PI*2); c.fill();
   c.fillRect(x - 15, baseY - 95, 30, 12);
-  // دست‌ها
   c.fillStyle = "#f5d0a9";
   c.beginPath(); c.ellipse(x - 22, baseY - 40, 6, 10, 0, 0, Math.PI*2); c.fill();
   c.beginPath(); c.ellipse(x + 22, baseY - 40, 6, 10, 0, 0, Math.PI*2); c.fill();
@@ -937,19 +990,20 @@ function drawHouse(c, w, h, groundY) {
 }
 
 /* ============================================================
-   SCHOOLS & OFFICES — فقط لینک به منبع رسمی (بدون حدس‌زنی)
+   SCHOOLS & OFFICES — کارت اطلاعاتی (بدون دکمه و بدون حدس)
    ============================================================ */
 function renderStatus(city) {
-  // نگاشت شهر → استان (برای لینک‌های رسمی)
   const cityToProvince = {
-    "اصفهان": { name: "اصفهان", edu: "isf.medu.gov.ir", shad: "isf_medu", gov: "ostan-esf.ir" },
-    "تهران": { name: "تهران", edu: "tehran.medu.gov.ir", shad: "tehran_medu", gov: "ostan-th.ir" },
-    "مشهد": { name: "خراسان رضوی", edu: "khr.medu.gov.ir", shad: "khr_medu", gov: "ostan-khr.ir" },
-    "شیراز": { name: "فارس", edu: "fars.medu.gov.ir", shad: "fars_medu", gov: "ostan-fars.ir" },
-    "تبریز": { name: "آذربایجان شرقی", edu: "azs.medu.gov.ir", shad: "azs_medu", gov: "ostan-azs.ir" },
-    "اهواز": { name: "خوزستان", edu: "khz.medu.gov.ir", shad: "khz_medu", gov: "ostan-khz.ir" },
-    "رشت": { name: "گیلان", edu: "gil.medu.gov.ir", shad: "gil_medu", gov: "ostan-gil.ir" },
-    "یزد": { name: "یزد", edu: "yazd.medu.gov.ir", shad: "yazd_medu", gov: "ostan-yazd.ir" },
+    "اصفهان": { name: "اصفهان", edu: "isf.medu.gov.ir", gov: "ostan-esf.ir" },
+    "تهران": { name: "تهران", edu: "tehran.medu.gov.ir", gov: "ostan-th.ir" },
+    "مشهد": { name: "خراسان رضوی", edu: "khr.medu.gov.ir", gov: "ostan-khr.ir" },
+    "شیراز": { name: "فارس", edu: "fars.medu.gov.ir", gov: "ostan-fars.ir" },
+    "تبریز": { name: "آذربایجان شرقی", edu: "azs.medu.gov.ir", gov: "ostan-azs.ir" },
+    "اهواز": { name: "خوزستان", edu: "khz.medu.gov.ir", gov: "ostan-khz.ir" },
+    "رشت": { name: "گیلان", edu: "gil.medu.gov.ir", gov: "ostan-gil.ir" },
+    "یزد": { name: "یزد", edu: "yazd.medu.gov.ir", gov: "ostan-yazd.ir" },
+    "قزوین": { name: "قزوین", edu: "qazvin.medu.gov.ir", gov: "ostan-qazvin.ir" },
+    "کرمان": { name: "کرمان", edu: "kerman.medu.gov.ir", gov: "ostan-kerman.ir" },
   };
 
   let province = null;
@@ -957,30 +1011,62 @@ function renderStatus(city) {
   for (const [key, val] of Object.entries(cityToProvince)) {
     if (cityTrim.includes(key)) { province = val; break; }
   }
-  if (!province) province = cityToProvince["اصفهان"]; // پیش‌فرض
+  if (!province) province = cityToProvince["اصفهان"];
 
-  const eduLink = document.getElementById("eduLink");
+  const provinceNameEl = document.getElementById("provinceName");
+  if (provinceNameEl) provinceNameEl.textContent = `استان ${province.name}`;
+
+  const eduLink = document.getElementById("eduLinkText");
   if (eduLink) {
     eduLink.href = `https://${province.edu}`;
-    eduLink.textContent = `🏫 آموزش و پرورش ${province.name}`;
+    eduLink.textContent = province.edu;
   }
 
-  const shadLink = document.getElementById("shadLink");
+  const shadLink = document.getElementById("shadLinkText");
   if (shadLink) {
-    shadLink.href = `https://shad.ir`;
-    shadLink.textContent = `📱 سامانه شاد — ${province.name}`;
+    shadLink.href = "https://shad.ir";
+    shadLink.textContent = "shad.ir";
   }
 
-  const govLink = document.getElementById("govLink");
+  const govLink = document.getElementById("govLinkText");
   if (govLink) {
-    govLink.href = `https://www.google.com/search?q=${encodeURIComponent("تعطیلی مدارس و ادارات " + province.name)}`;
-    govLink.textContent = `🏢 اطلاعیه تعطیلی ${province.name} (جستجوی گوگل)`;
+    govLink.href = `https://${province.gov}`;
+    govLink.textContent = province.gov;
   }
 
-  return {
-    school: { status: "unknown", label: "نامشخص", cls: "caution", reason: "از منبع رسمی چک کن" },
-    office: { status: "unknown", label: "نامشخص", cls: "caution", reason: "از منبع رسمی چک کن" }
-  };
+  // بررسی تقویم رسمی (تعطیلات سراسری)
+  const calendarStatus = document.getElementById("calendarStatus");
+  const calendarText = document.getElementById("calendarText");
+  const today = new Date();
+  const month = today.getMonth() + 1;
+  const day = today.getDate();
+
+  const nationalHolidays = [
+    { m: 3, d: 20 }, { m: 3, d: 21 }, { m: 3, d: 22 }, { m: 3, d: 23 }, { m: 3, d: 24 }, // نوروز
+    { m: 4, d: 1 }, { m: 4, d: 2 }, // جمهوری اسلامی و طبیعت
+    { m: 6, d: 5 }, { m: 6, d: 6 }, // رحلت امام و قیام ۱۵ خرداد
+    { m: 2, d: 11 }, // ۲۲ بهمن
+    { m: 12, d: 23 }, // ۲ دی ۱۴۰۵ = ولادت امام علی
+  ];
+
+  const isHoliday = nationalHolidays.some(h => h.m === month && h.d === day);
+
+  if (isHoliday) {
+    calendarStatus.className = "status-calendar holiday";
+    calendarText.textContent = "📅 امروز تعطیل رسمی سراسری است";
+  } else {
+    calendarStatus.className = "status-calendar normal";
+    calendarText.textContent = "📅 امروز تعطیل رسمی سراسری نیست";
+  }
+
+  const detailEl = document.getElementById("provinceDetail");
+  if (detailEl) {
+    if (isHoliday) {
+      detailEl.textContent = `امروز (${today.toLocaleDateString("fa-IR")}) تعطیل رسمی سراسری است. مدارس، دانشگاه‌ها و ادارات دولتی تعطیل هستند.`;
+    } else {
+      detailEl.textContent = `وضعیت تعطیلی موردی مدارس و ادارات استان ${province.name} از طریق مراجع رسمی (استانداری و آموزش‌وپرورش) اعلام می‌شود. این صفحه اطلاعات پایه را نمایش می‌دهد.`;
+    }
+  }
 }
 
 /* ============================================================
@@ -1026,17 +1112,13 @@ const SpeechRec = {
         if (event.results[i].isFinal) finalText += transcript;
         else interim += transcript;
       }
-      if (interim) {
-        setMicStatus(`🎤 شنیدم: «${interim}»`, true);
-      }
+      if (interim) setMicStatus(`🎤 شنیدم: «${interim}»`, true);
       if (finalText) {
         const cleaned = cleanCityName(finalText);
         setMicStatus(`✅ تشخیص داده شد: «${cleaned}»`);
         const input = document.getElementById("cityInput");
         input.value = cleaned;
-        setTimeout(() => {
-          searchWeather();
-        }, 200);
+        setTimeout(() => searchWeather(), 200);
       }
     };
 
@@ -1050,17 +1132,14 @@ const SpeechRec = {
         "network": "خطای شبکه — اتصال اینترنت رو چک کن",
         "aborted": "لغو شد",
       };
-      const msg = errMap[event.error] || `خطا: ${event.error}`;
-      setMicStatus(`❌ ${msg}`);
+      setMicStatus(`❌ ${errMap[event.error] || `خطا: ${event.error}`}`);
       console.warn("SpeechRecognition error:", event.error);
     };
 
     this.recognition.onend = () => {
       this.listening = false;
       updateMicBtn();
-      setTimeout(() => {
-        if (!this.listening) setMicStatus("");
-      }, 2500);
+      setTimeout(() => { if (!this.listening) setMicStatus(""); }, 2500);
     };
   },
 
@@ -1069,16 +1148,9 @@ const SpeechRec = {
       setMicStatus("⚠️ تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود");
       return;
     }
-    if (this.listening) {
-      this.stop();
-      return;
-    }
-    try {
-      this.recognition.start();
-    } catch (e) {
-      console.warn("خطا در شروع ضبط:", e);
-      setMicStatus("❌ خطا در شروع ضبط");
-    }
+    if (this.listening) { this.stop(); return; }
+    try { this.recognition.start(); }
+    catch (e) { console.warn("خطا در شروع ضبط:", e); setMicStatus("❌ خطا در شروع ضبط"); }
   },
 
   stop() {
@@ -1297,7 +1369,7 @@ function updateEvents() {
 }
 
 /* ============================================================
-   FORECASTER SPEECH — انگلیسی کامل و روان (بدون حدس تعطیلی)
+   FORECASTER SPEECH — انگلیسی کامل و روان
    ============================================================ */
 function updateForecasterText(city, current, aqi, descFa, descEn) {
   const temp = Math.round(current.temperature_2m);
@@ -1327,7 +1399,7 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
     `رطوبت هوا ${hum} درصد هست و سرعت باد هم حدود ${wind} کیلومتر بر ساعت می‌رسه.\n\n` +
     `از نظر کیفیت هوا هم باید بگم که ${aqiTextFa}، و شاخص کیفیت هوا ${aqi} هست.\n\n` +
     `وضعیت مدارس و ادارات رو نمی‌تونم حدس بزنم — چون تعطیلی‌ها موردی و توسط استانداری و آموزش‌وپرورش اعلام می‌شن. ` +
-    `لطفاً از لینک‌های رسمی توی همین صفحه چک کن.\n\n` +
+    `لطفاً از کارت اطلاعاتی همین صفحه چک کن.\n\n` +
     `${adviceFa} امیدوارم روز خوبی داشته باشی و مراقب خودت باشی.`;
 
   let aqiTextEn;
@@ -1352,7 +1424,7 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
     `The humidity is ${hum} percent, and the wind speed is about ${wind} kilometers per hour. ` +
     `Regarding air quality, ${aqiTextEn} The air quality index is ${aqi}. ` +
     `I cannot guess the status of schools and government offices, because closures in Iran are decided case by case by the provincial governor and the Ministry of Education. ` +
-    `Please check the official links on this page for the real status. ` +
+    `Please check the information card on this page. ` +
     `${adviceEn} I hope you have a great day and take care of yourself.`;
 
   const bubble = document.getElementById("speechBubble");
@@ -1479,7 +1551,7 @@ function onWeatherReceived(data) {
   aqiValue = aqi;
   drawAqiBar();
 
-  // فقط لینک‌های رسمی — بدون حدس
+  // کارت اطلاعاتی — بدون دکمه و بدون حدس
   renderStatus(city);
 
   updateForecasterText(city, current, aqi, descFa, descEn);
@@ -1503,14 +1575,10 @@ function init() {
   });
 
   const micBtn = document.getElementById("micBtn");
-  if (micBtn) {
-    micBtn.addEventListener("click", () => SpeechRec.start());
-  }
+  if (micBtn) micBtn.addEventListener("click", () => SpeechRec.start());
 
   const speakBtn = document.getElementById("speakBtn");
-  if (speakBtn) {
-    speakBtn.addEventListener("click", () => TTS.toggle());
-  }
+  if (speakBtn) speakBtn.addEventListener("click", () => TTS.toggle());
 
   document.body.addEventListener("click", () => {
     if (!TTS.voicesLoaded) TTS.init();
