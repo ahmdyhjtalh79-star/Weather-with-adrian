@@ -68,6 +68,39 @@
   .search-btn:hover { background: #ff8eb4; }
   .search-btn:disabled { opacity: .6; cursor: not-allowed; }
 
+  /* Microphone button */
+  .mic-btn {
+    width: 45px; height: 45px;
+    background: var(--gold);
+    color: #1a1a2e;
+    border: none;
+    border-radius: 20px;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .15s, transform .1s;
+  }
+  .mic-btn:hover { background: #ffe44d; }
+  .mic-btn:active { transform: scale(0.95); }
+  .mic-btn.listening {
+    background: #e74c3c;
+    color: #fff;
+    animation: micPulse 1s infinite;
+  }
+  .mic-btn:disabled { opacity: .5; cursor: not-allowed; }
+  @keyframes micPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.7); }
+    50% { box-shadow: 0 0 0 10px rgba(231,76,60,0); }
+  }
+  .mic-status {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    min-height: 16px;
+    transition: color .2s;
+  }
+  .mic-status.listening { color: #e74c3c; font-weight: bold; }
+
   .forecaster-frame {
     background: var(--panel);
     border: 2px solid rgba(255, 215, 0, 0.3);
@@ -236,13 +269,15 @@
 <div class="scroll-wrap">
 
   <div class="search-frame">
-    <input id="cityInput" type="text" placeholder="اسم شهر رو وارد کن..." autocomplete="off">
+    <button id="micBtn" class="mic-btn" title="با میکروفون حرف بزن">🎤</button>
+    <input id="cityInput" type="text" placeholder="اسم شهر رو تایپ کن یا 🎤 بزن..." autocomplete="off">
     <button id="searchBtn" class="search-btn">🔍</button>
   </div>
+  <div class="mic-status" id="micStatus"></div>
 
   <div class="forecaster-frame">
     <div class="forecaster-icon">🧔‍♂️</div>
-    <div class="speech-bubble" id="speechBubble">سلام! اسم یه شهر رو وارد کن تا اطلاعات آب و هواش رو برات بخونم.</div>
+    <div class="speech-bubble" id="speechBubble">سلام! اسم یه شهر رو وارد کن یا دکمهٔ 🎤 رو بزن تا اطلاعات آب و هواش رو برات بخونم.</div>
     <button id="speakBtn" class="speak-btn" title="پخش / قطع صدا">🔊</button>
   </div>
 
@@ -792,6 +827,136 @@ function drawHouse(c, w, h, groundY) {
 }
 
 /* ============================================================
+   SPEECH RECOGNITION (فارسی)
+   ============================================================ */
+const SpeechRec = {
+  recognition: null,
+  listening: false,
+  supported: false,
+
+  init() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      console.warn("⚠️ SpeechRecognition پشتیبانی نمی‌شود.");
+      this.supported = false;
+      const btn = document.getElementById("micBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.title = "مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند (Chrome/Edge لازم است)";
+      }
+      setMicStatus("⚠️ مرورگر از میکروفون پشتیبانی نمی‌کند");
+      return;
+    }
+
+    this.supported = true;
+    this.recognition = new SR();
+    this.recognition.lang = "fa-IR";
+    this.recognition.interimResults = true;
+    this.recognition.continuous = false;
+    this.recognition.maxAlternatives = 3;
+
+    this.recognition.onstart = () => {
+      this.listening = true;
+      updateMicBtn();
+      setMicStatus("🎤 در حال گوش دادن... اسم شهر رو بگو", true);
+    };
+
+    this.recognition.onresult = (event) => {
+      let interim = "";
+      let finalText = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      if (interim) {
+        setMicStatus(`🎤 شنیدم: «${interim}»`, true);
+      }
+      if (finalText) {
+        const cleaned = cleanCityName(finalText);
+        setMicStatus(`✅ تشخیص داده شد: «${cleaned}»`);
+        const input = document.getElementById("cityInput");
+        input.value = cleaned;
+        setTimeout(() => {
+          searchWeather();
+        }, 200);
+      }
+    };
+
+    this.recognition.onerror = (event) => {
+      this.listening = false;
+      updateMicBtn();
+      const errMap = {
+        "no-speech": "چیزی نشنیدم، دوباره امتحان کن",
+        "audio-capture": "میکروفون پیدا نشد",
+        "not-allowed": "دسترسی به میکروفون داده نشد — از تنظیمات مرورگر اجازه بده",
+        "network": "خطای شبکه — اتصال اینترنت رو چک کن",
+        "aborted": "لغو شد",
+      };
+      const msg = errMap[event.error] || `خطا: ${event.error}`;
+      setMicStatus(`❌ ${msg}`);
+      console.warn("SpeechRecognition error:", event.error);
+    };
+
+    this.recognition.onend = () => {
+      this.listening = false;
+      updateMicBtn();
+      setTimeout(() => {
+        if (!this.listening) setMicStatus("");
+      }, 2500);
+    };
+  },
+
+  start() {
+    if (!this.supported || !this.recognition) {
+      setMicStatus("⚠️ تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود");
+      return;
+    }
+    if (this.listening) {
+      this.stop();
+      return;
+    }
+    try {
+      this.recognition.start();
+    } catch (e) {
+      console.warn("خطا در شروع ضبط:", e);
+      setMicStatus("❌ خطا در شروع ضبط");
+    }
+  },
+
+  stop() {
+    if (this.recognition && this.listening) {
+      try { this.recognition.stop(); } catch (e) {}
+    }
+  }
+};
+
+function updateMicBtn() {
+  const btn = document.getElementById("micBtn");
+  if (!btn) return;
+  btn.classList.toggle("listening", SpeechRec.listening);
+  btn.textContent = SpeechRec.listening ? "⏹️" : "🎤";
+  btn.title = SpeechRec.listening ? "برای توقف کلیک کن" : "با میکروفون حرف بزن";
+}
+
+function setMicStatus(text, listening = false) {
+  const el = document.getElementById("micStatus");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("listening", listening);
+}
+
+// پاکسازی اسم شهر از متن تشخیص داده شده
+function cleanCityName(raw) {
+  let s = (raw || "").trim();
+  // حذف کلمات اضافی رایج
+  s = s.replace(/^(شهر|آب\s*و\s*هوای|هوای|وضعیت|آب\s*هوا\s*ی)\s+/g, "");
+  s = s.replace(/\s+(رو|را|بگو|بگو|چیه|چطوره|چطور|هست)$/g, "");
+  s = s.replace(/[.,!?؟،]/g, "").trim();
+  return s || raw.trim();
+}
+
+/* ============================================================
    TTS — ENGLISH ONLY (کامل و روان)
    ============================================================ */
 const TTS = {
@@ -812,7 +977,6 @@ const TTS = {
       if (!voices.length) return;
       this.voicesLoaded = true;
 
-      // اولویت: انگلیسی آمریکایی زنانه، بعد مردانه، بعد هر انگلیسی
       const enVoices = voices.filter(v =>
         v.lang && v.lang.toLowerCase().startsWith("en")
       );
@@ -850,7 +1014,6 @@ const TTS = {
 
     window.speechSynthesis.cancel();
 
-    // کل متن رو یکجا می‌فرستیم (نه تکه‌تکه) — چون متن انگلیسی کوتاه‌تره و Chrome مشکلی نداره
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = this.voice.lang || "en-US";
     utter.rate = 0.95;
@@ -987,7 +1150,6 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
   const wind = Math.round(current.wind_speed_10m);
   const hum = current.relative_humidity_2m;
 
-  // ---- متن فارسی برای نمایش ----
   let aqiTextFa;
   if (aqi <= 15) aqiTextFa = "هوا خیلی خوب و عالیه و می‌تونی راحت بری بیرون";
   else if (aqi <= 40) aqiTextFa = "هوا عالیه و برای همه مناسب هست";
@@ -1011,7 +1173,6 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
     `از نظر کیفیت هوا هم باید بگم که ${aqiTextFa}، و شاخص کیفیت هوا ${aqi} هست.\n\n` +
     `${adviceFa} امیدوارم روز خوبی داشته باشی و مراقب خودت باشی.`;
 
-  // ---- متن انگلیسی برای خواندن (جملات کامل و روان) ----
   let aqiTextEn;
   if (aqi <= 15) aqiTextEn = "The air quality is excellent and you can easily go outside.";
   else if (aqi <= 40) aqiTextEn = "The air quality is great and suitable for everyone.";
@@ -1035,7 +1196,6 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
     `Regarding air quality, ${aqiTextEn} The air quality index is ${aqi}. ` +
     `${adviceEn} I hope you have a great day and take care of yourself.`;
 
-  // ---- نمایش: فارسی + انگلیسی ----
   const bubble = document.getElementById("speechBubble");
   bubble.innerHTML = "";
   const faDiv = document.createElement("div");
@@ -1047,7 +1207,6 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
   enDiv.textContent = textEn;
   bubble.appendChild(enDiv);
 
-  // ---- پخش صدا: انگلیسی ----
   TTS.lastText = textEn;
   updateSpeakBtn();
   TTS.speak(textEn);
@@ -1171,6 +1330,7 @@ function onWeatherReceived(data) {
    ============================================================ */
 function init() {
   TTS.init();
+  SpeechRec.init();
   drawScene();
   drawAqiBar();
   updateEvents();
@@ -1179,6 +1339,11 @@ function init() {
   document.getElementById("cityInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter") searchWeather();
   });
+
+  const micBtn = document.getElementById("micBtn");
+  if (micBtn) {
+    micBtn.addEventListener("click", () => SpeechRec.start());
+  }
 
   const speakBtn = document.getElementById("speakBtn");
   if (speakBtn) {
