@@ -34,7 +34,6 @@
   ::-webkit-scrollbar-track { background: var(--panel); border-radius: 6px; }
   ::-webkit-scrollbar-thumb { background: var(--pink); border-radius: 6px; min-height: 30px; }
 
-  /* Search bar */
   .search-frame {
     background: var(--panel);
     border: 2px solid var(--pink);
@@ -69,7 +68,6 @@
   .search-btn:hover { background: #ff8eb4; }
   .search-btn:disabled { opacity: .6; cursor: not-allowed; }
 
-  /* Forecaster */
   .forecaster-frame {
     background: var(--panel);
     border: 2px solid rgba(255, 215, 0, 0.3);
@@ -114,7 +112,6 @@
     50% { box-shadow: 0 0 0 10px rgba(231,76,60,0); }
   }
 
-  /* Scene */
   .scene-wrap {
     position: relative;
     border-radius: 15px;
@@ -123,7 +120,6 @@
   }
   .scene-wrap canvas { display: block; width: 100%; height: 360px; }
 
-  /* Top info */
   .top-info {
     background: rgba(22, 33, 62, 0.9);
     border: 1px solid rgba(255, 215, 0, 0.3);
@@ -136,7 +132,6 @@
   .city-label { font-size: 20px; font-weight: bold; color: var(--gold); }
   .temp-label { font-size: 28px; font-weight: bold; color: #fff; }
 
-  /* AQI */
   .aqi-frame {
     background: var(--panel);
     border: 1px solid rgba(255,255,255,0.1);
@@ -156,7 +151,6 @@
     padding: 8px;
   }
 
-  /* Forecast */
   .forecast-frame {
     background: var(--panel);
     border: 2px solid rgba(255, 107, 157, 0.3);
@@ -188,7 +182,6 @@
   .forecast-icon { font-size: 26px; }
   .forecast-temp { font-size: 10px; font-weight: bold; color: var(--gold); }
 
-  /* Details */
   .details-frame {
     background: var(--panel);
     border: 1px solid rgba(255,255,255,0.1);
@@ -210,7 +203,6 @@
   .detail-label { font-size: 11px; color: var(--muted); }
   .detail-value { font-size: 14px; font-weight: bold; color: #fff; }
 
-  /* Events */
   .events-frame {
     background: var(--panel);
     border: 1px solid rgba(255, 215, 0, 0.3);
@@ -234,31 +226,26 @@
 <body>
 <div class="scroll-wrap">
 
-  <!-- Search -->
   <div class="search-frame">
     <input id="cityInput" type="text" placeholder="اسم شهر رو وارد کن..." autocomplete="off">
     <button id="searchBtn" class="search-btn">🔍</button>
   </div>
 
-  <!-- Forecaster -->
   <div class="forecaster-frame">
     <div class="forecaster-icon">🧔‍♂️</div>
     <div class="speech-bubble" id="speechBubble">سلام! اسم یه شهر رو وارد کن تا اطلاعات آب و هواش رو برات بخونم.</div>
     <button id="speakBtn" class="speak-btn" title="پخش / قطع صدا">🔊</button>
   </div>
 
-  <!-- Scene -->
   <div class="scene-wrap">
     <canvas id="sceneCanvas" width="550" height="360"></canvas>
   </div>
 
-  <!-- Top info -->
   <div class="top-info">
     <div class="city-label" id="cityLabel">—</div>
     <div class="temp-label" id="tempLabel">—°C</div>
   </div>
 
-  <!-- AQI -->
   <div class="aqi-frame">
     <div class="aqi-title">🌫️ کیفیت هوا (AQI)</div>
     <canvas class="aqi-canvas" id="aqiCanvas" width="550" height="50"></canvas>
@@ -266,13 +253,11 @@
 
   <div class="desc-label" id="descLabel">اسم شهر رو وارد کن و جستجو بزن</div>
 
-  <!-- Forecast -->
   <div class="forecast-frame">
     <div class="forecast-title">📅 پیش‌بینی ۵ روز آینده</div>
     <div class="forecast-container" id="forecastContainer"></div>
   </div>
 
-  <!-- Details -->
   <div class="details-frame">
     <div class="detail-box">
       <div class="detail-label">🌅 طلوع</div>
@@ -288,7 +273,6 @@
     </div>
   </div>
 
-  <!-- Events -->
   <div class="events-frame">
     <div class="events-title">🎉 رویدادهای مهم در راه</div>
     <div class="events-label" id="eventsLabel">—</div>
@@ -799,7 +783,7 @@ function drawHouse(c, w, h, groundY) {
 }
 
 /* ============================================================
-   TTS (Web Speech API) — نسخهٔ تشخیص خودکار + fallback
+   TTS HYBRID — Web Speech + Google Translate TTS fallback
    ============================================================ */
 const TTS = {
   voice: null,
@@ -807,11 +791,13 @@ const TTS = {
   lastText: "",
   voicesLoaded: false,
   faAvailable: false,
+  audio: null,
+  useOnline: false,
 
   init() {
     if (!("speechSynthesis" in window)) {
-      console.warn("⚠️ speechSynthesis پشتیبانی نمی‌شود.");
-      this.showNoVoiceWarning("مرورگر شما از خواندن صدا پشتیبانی نمی‌کند.");
+      this.useOnline = true;
+      this.voicesLoaded = true;
       return;
     }
 
@@ -830,16 +816,12 @@ const TTS = {
           faVoices.find(v => /male|man|farid|reza/i.test(v.name)) ||
           faVoices[0];
         this.faAvailable = true;
-        console.log("✅ صدای فارسی پیدا شد:", this.voice.name, `(${this.voice.lang})`);
+        this.useOnline = false;
+        console.log("✅ صدای فارسی سیستم پیدا شد:", this.voice.name);
       } else {
         this.faAvailable = false;
-        this.voice = null;
-        console.warn("❌ هیچ صدای فارسی روی این دستگاه نصب نیست!");
-        console.warn("صداهای موجود:", voices.map(v => `${v.name} (${v.lang})`).join(", "));
-        this.showNoVoiceWarning(
-          "⚠️ روی این دستگاه صدای فارسی نصب نیست. " +
-          "برای شنیدن توضیحات فارسی، از تنظیمات سیستم صدای فارسی را نصب کنید."
-        );
+        this.useOnline = true;
+        console.warn("⚠️ صدای فارسی سیستم نیست — از Google Translate TTS استفاده می‌شود.");
       }
     };
 
@@ -850,46 +832,25 @@ const TTS = {
     setTimeout(load, 2500);
   },
 
-  showNoVoiceWarning(msg) {
-    const bubble = document.getElementById("speechBubble");
-    if (bubble && !bubble.dataset.warned) {
-      bubble.dataset.warned = "1";
-      const warn = document.createElement("div");
-      warn.style.cssText =
-        "margin-top:8px;padding:8px;background:rgba(231,76,60,0.2);" +
-        "border:1px solid #e74c3c;border-radius:8px;font-size:11px;color:#ffb3b3;";
-      warn.textContent = msg;
-      bubble.appendChild(warn);
+  chunkText(text, maxLen = 190) {
+    const parts = [];
+    const sentences = text.split(/(?<=[.!؟\n])\s+/);
+    let buf = "";
+    for (const s of sentences) {
+      if ((buf + " " + s).length > maxLen && buf) {
+        parts.push(buf.trim());
+        buf = s;
+      } else {
+        buf = (buf ? buf + " " : "") + s;
+      }
     }
+    if (buf.trim()) parts.push(buf.trim());
+    return parts;
   },
 
-  // متن رو به جمله‌های کامل تقسیم کن
-  splitSentences(text) {
-    return text
-      .split(/(?<=[.!؟\n])\s+/)
-      .map(s => s.trim())
-      .filter(s => s.length > 0);
-  },
-
-  speak(text) {
-    if (!("speechSynthesis" in window)) return;
-    this.lastText = text;
-
-    if (!this.voicesLoaded) {
-      setTimeout(() => this.speak(text), 400);
-      return;
-    }
-
-    // اگه صدای فارسی نیست، اصلاً تلاش نکن (تا اعداد عجیب خونده نشه)
-    if (!this.faAvailable) {
-      console.warn("⏭️ صدای فارسی موجود نیست — پخش صدا رد شد.");
-      updateSpeakBtn();
-      return;
-    }
-
+  speakWebSpeech(text) {
     window.speechSynthesis.cancel();
-
-    const sentences = this.splitSentences(text);
+    const sentences = this.chunkText(text);
     let idx = 0;
 
     const speakNext = () => {
@@ -898,54 +859,89 @@ const TTS = {
         updateSpeakBtn();
         return;
       }
-
       const utter = new SpeechSynthesisUtterance(sentences[idx]);
       utter.lang = "fa-IR";
       utter.rate = 0.9;
       utter.pitch = 1.0;
       utter.volume = 1.0;
-      utter.voice = this.voice;
+      if (this.voice) utter.voice = this.voice;
 
-      utter.onstart = () => {
-        this.speaking = true;
-        updateSpeakBtn();
-      };
-      utter.onend = () => {
-        idx++;
-        setTimeout(speakNext, 120);
-      };
-      utter.onerror = (e) => {
-        console.warn("خطای TTS:", e.error);
-        idx++;
-        setTimeout(speakNext, 120);
-      };
+      utter.onstart = () => { this.speaking = true; updateSpeakBtn(); };
+      utter.onend = () => { idx++; setTimeout(speakNext, 100); };
+      utter.onerror = (e) => { console.warn("TTS error:", e.error); idx++; setTimeout(speakNext, 100); };
 
-      try {
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        console.warn("خطا در speak:", e);
-        idx++;
-        setTimeout(speakNext, 120);
-      }
+      window.speechSynthesis.speak(utter);
     };
-
     speakNext();
   },
 
+  async speakOnline(text) {
+    this.speaking = true;
+    updateSpeakBtn();
+    const chunks = this.chunkText(text);
+    let idx = 0;
+
+    const playNext = async () => {
+      if (idx >= chunks.length) {
+        this.speaking = false;
+        updateSpeakBtn();
+        return;
+      }
+      const chunk = chunks[idx];
+      const url =
+        "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q=" +
+        encodeURIComponent(chunk);
+
+      try {
+        if (this.audio) {
+          this.audio.pause();
+          this.audio = null;
+        }
+        this.audio = new Audio(url);
+        this.audio.onended = () => { idx++; playNext(); };
+        this.audio.onerror = () => {
+          console.warn("خطا در پخش آنلاین — امتحان تکه بعدی");
+          idx++;
+          playNext();
+        };
+        await this.audio.play();
+      } catch (e) {
+        console.warn("خطا در play():", e);
+        idx++;
+        playNext();
+      }
+    };
+    playNext();
+  },
+
+  speak(text) {
+    this.lastText = text;
+
+    if (!this.voicesLoaded) {
+      setTimeout(() => this.speak(text), 400);
+      return;
+    }
+
+    if (this.faAvailable && !this.useOnline) {
+      this.speakWebSpeech(text);
+    } else {
+      this.speakOnline(text);
+    }
+  },
+
   stop() {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (this.audio) {
+      this.audio.pause();
+      this.audio = null;
     }
     this.speaking = false;
     updateSpeakBtn();
   },
 
   toggle() {
-    if (this.speaking) {
-      this.stop();
-    } else if (this.lastText) {
-      this.speak(this.lastText);
-    }
+    if (this.speaking) this.stop();
+    else if (this.lastText) this.speak(this.lastText);
   }
 };
 
