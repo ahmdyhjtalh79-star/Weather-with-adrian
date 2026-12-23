@@ -95,6 +95,24 @@
     font-size: 13px;
     white-space: pre-wrap;
   }
+  .speak-btn {
+    width: 42px; height: 42px;
+    background: var(--pink);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .15s, transform .1s;
+  }
+  .speak-btn:hover { background: #ff8eb4; }
+  .speak-btn:active { transform: scale(0.95); }
+  .speak-btn.speaking { background: #e74c3c; animation: pulse 1s infinite; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.7); }
+    50% { box-shadow: 0 0 0 10px rgba(231,76,60,0); }
+  }
 
   /* Scene */
   .scene-wrap {
@@ -226,6 +244,7 @@
   <div class="forecaster-frame">
     <div class="forecaster-icon">🧔‍♂️</div>
     <div class="speech-bubble" id="speechBubble">سلام! اسم یه شهر رو وارد کن تا اطلاعات آب و هواش رو برات بخونم.</div>
+    <button id="speakBtn" class="speak-btn" title="پخش / قطع صدا">🔊</button>
   </div>
 
   <!-- Scene -->
@@ -357,7 +376,6 @@ function drawScene() {
 
   ctx.clearRect(0, 0, w, h);
 
-  // Sky gradient
   let skyGrad = ctx.createLinearGradient(0, 0, 0, h);
   if (isNight) {
     skyGrad.addColorStop(0, "#0a0a2e");
@@ -387,7 +405,6 @@ function drawScene() {
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Sun / moon / stars
   if (isNight) {
     ctx.fillStyle = "#f0e68c";
     ctx.beginPath();
@@ -413,7 +430,6 @@ function drawScene() {
     ctx.fill();
   }
 
-  // Clouds
   if ([2,3,45,48,51,53,55,61,63,65,71,73,75,80,81,82,85,86,95,96,99].includes(code)) {
     ctx.fillStyle = "rgba(255,255,255,0.82)";
     for (const [cx, cy, rx, ry] of [[0.15,0.14,38,20],[0.25,0.11,48,26],[0.42,0.17,33,18],[0.55,0.09,43,23],[0.7,0.14,36,20]]) {
@@ -423,7 +439,6 @@ function drawScene() {
     }
   }
 
-  // Rain
   if ([51,53,55,61,63,65,80,81,82].includes(code)) {
     ctx.strokeStyle = "rgba(174,214,241,0.86)";
     ctx.lineWidth = 2;
@@ -437,7 +452,6 @@ function drawScene() {
     }
   }
 
-  // Snow
   if ([71,73,75,77,85,86].includes(code)) {
     ctx.fillStyle = "rgba(255,255,255,0.92)";
     for (let i = 0; i < 35; i++) {
@@ -449,7 +463,6 @@ function drawScene() {
     }
   }
 
-  // Lightning
   if ([95,96,99].includes(code)) {
     ctx.strokeStyle = "#ffd700";
     ctx.lineWidth = 4;
@@ -462,7 +475,6 @@ function drawScene() {
     ctx.stroke();
   }
 
-  // Ground
   const groundY = Math.floor(h * 0.7);
   if ([71,73,75,77,85,86].includes(code)) {
     ctx.fillStyle = "#f0f0f0";
@@ -485,11 +497,8 @@ function drawScene() {
     ctx.fill();
   }
 
-  // City landmarks
   drawCityLandmarks(ctx, w, h, groundY, city);
-  // People
   drawPeople(ctx, w, h, groundY, code);
-  // House (thunder)
   if ([95,96,99].includes(code)) drawHouse(ctx, w, h, groundY);
 }
 
@@ -790,27 +799,140 @@ function drawHouse(c, w, h, groundY) {
 }
 
 /* ============================================================
-   TTS (Web Speech API)
+   TTS (Web Speech API) — نسخهٔ کامل و پایدار
    ============================================================ */
-function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    console.log("⚠️ speechSynthesis supported نیست.");
-    return;
-  }
-  try {
+const TTS = {
+  voice: null,
+  ready: false,
+  speaking: false,
+  lastText: "",
+  voicesLoaded: false,
+
+  init() {
+    if (!("speechSynthesis" in window)) {
+      console.warn("⚠️ speechSynthesis پشتیبانی نمی‌شود.");
+      return;
+    }
+    const load = () => {
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+      this.voicesLoaded = true;
+
+      const faVoices = voices.filter(v =>
+        v.lang && v.lang.toLowerCase().startsWith("fa")
+      );
+      this.voice =
+        faVoices.find(v => /female|woman|zed|maryam|dari|farsi/i.test(v.name)) ||
+        faVoices.find(v => /male|man|farid|reza/i.test(v.name)) ||
+        faVoices[0] ||
+        null;
+
+      this.ready = true;
+      console.log("✅ صداها بارگذاری شد. صدای فارسی:",
+        this.voice ? `${this.voice.name} (${this.voice.lang})` : "❌ پیدا نشد — از صدای پیش‌فرض استفاده می‌شه");
+    };
+
+    load();
+    window.speechSynthesis.onvoiceschanged = load;
+    setTimeout(load, 300);
+    setTimeout(load, 1200);
+  },
+
+  chunkText(text, maxLen = 180) {
+    const parts = [];
+    const sentences = text.split(/(?<=[.!؟\n])\s+/);
+    let buf = "";
+    for (const s of sentences) {
+      if ((buf + " " + s).length > maxLen && buf) {
+        parts.push(buf.trim());
+        buf = s;
+      } else {
+        buf = (buf ? buf + " " : "") + s;
+      }
+    }
+    if (buf.trim()) parts.push(buf.trim());
+    return parts;
+  },
+
+  speak(text) {
+    if (!("speechSynthesis" in window)) {
+      console.warn("⚠️ speechSynthesis پشتیبانی نمی‌شود.");
+      return;
+    }
+    this.lastText = text;
+
+    if (!this.voicesLoaded) {
+      setTimeout(() => this.speak(text), 400);
+      return;
+    }
+
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const faVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("fa"));
-    if (faVoice) utter.voice = faVoice;
-    utter.lang = "fa-IR";
-    utter.rate = 0.95;
-    utter.pitch = 1.0;
-    utter.volume = 1.0;
-    window.speechSynthesis.speak(utter);
-  } catch (e) {
-    console.log("خطا در تولید صدا:", e);
+
+    const chunks = this.chunkText(text);
+    let idx = 0;
+
+    const speakNext = () => {
+      if (idx >= chunks.length) {
+        this.speaking = false;
+        updateSpeakBtn();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[idx]);
+      utter.lang = "fa-IR";
+      utter.rate = 0.95;
+      utter.pitch = 1.05;
+      utter.volume = 1.0;
+      if (this.voice) utter.voice = this.voice;
+
+      utter.onstart = () => {
+        this.speaking = true;
+        updateSpeakBtn();
+      };
+      utter.onend = () => {
+        idx++;
+        speakNext();
+      };
+      utter.onerror = (e) => {
+        console.warn("خطای TTS:", e.error);
+        idx++;
+        speakNext();
+      };
+
+      try {
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.warn("خطا در speak:", e);
+        idx++;
+        speakNext();
+      }
+    };
+
+    speakNext();
+  },
+
+  stop() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    this.speaking = false;
+    updateSpeakBtn();
+  },
+
+  toggle() {
+    if (this.speaking) {
+      this.stop();
+    } else if (this.lastText) {
+      this.speak(this.lastText);
+    }
   }
+};
+
+function updateSpeakBtn() {
+  const btn = document.getElementById("speakBtn");
+  if (!btn) return;
+  btn.classList.toggle("speaking", TTS.speaking);
+  btn.textContent = TTS.speaking ? "⏹️" : "🔊";
+  btn.title = TTS.speaking ? "قطع صدا" : "پخش صدا";
 }
 
 /* ============================================================
@@ -889,7 +1011,7 @@ function updateEvents() {
 }
 
 /* ============================================================
-   FORECASTER SPEECH (full sentences, natural)
+   FORECASTER SPEECH — متن کامل فارسی
    ============================================================ */
 function updateForecasterText(city, current, aqi, desc) {
   const temp = Math.round(current.temperature_2m);
@@ -921,7 +1043,9 @@ function updateForecasterText(city, current, aqi, desc) {
     `${advice} امیدوارم روز خوبی داشته باشی و مراقب خودت باشی.`;
 
   document.getElementById("speechBubble").textContent = text;
-  speak(text);
+  TTS.lastText = text;
+  updateSpeakBtn();
+  TTS.speak(text);
 }
 
 /* ============================================================
@@ -995,7 +1119,7 @@ async function searchWeather() {
     btn.disabled = false;
     descLabel.textContent = `❌ ${e.message}`;
     document.getElementById("speechBubble").textContent = `❌ ${e.message}`;
-    speak(`خطا! ${e.message}`);
+    TTS.speak(`خطا! ${e.message}`);
   }
 }
 
@@ -1040,6 +1164,7 @@ function onWeatherReceived(data) {
    INIT
    ============================================================ */
 function init() {
+  TTS.init();
   drawScene();
   drawAqiBar();
   updateEvents();
@@ -1049,9 +1174,14 @@ function init() {
     if (e.key === "Enter") searchWeather();
   });
 
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.onvoiceschanged = () => {};
+  const speakBtn = document.getElementById("speakBtn");
+  if (speakBtn) {
+    speakBtn.addEventListener("click", () => TTS.toggle());
   }
+
+  document.body.addEventListener("click", () => {
+    if (!TTS.voicesLoaded) TTS.init();
+  }, { once: true });
 }
 init();
 </script>
