@@ -799,20 +799,22 @@ function drawHouse(c, w, h, groundY) {
 }
 
 /* ============================================================
-   TTS (Web Speech API) — نسخهٔ کامل و پایدار
+   TTS (Web Speech API) — نسخهٔ تشخیص خودکار + fallback
    ============================================================ */
 const TTS = {
   voice: null,
-  ready: false,
   speaking: false,
   lastText: "",
   voicesLoaded: false,
+  faAvailable: false,
 
   init() {
     if (!("speechSynthesis" in window)) {
       console.warn("⚠️ speechSynthesis پشتیبانی نمی‌شود.");
+      this.showNoVoiceWarning("مرورگر شما از خواندن صدا پشتیبانی نمی‌کند.");
       return;
     }
+
     const load = () => {
       const voices = window.speechSynthesis.getVoices();
       if (!voices.length) return;
@@ -821,44 +823,56 @@ const TTS = {
       const faVoices = voices.filter(v =>
         v.lang && v.lang.toLowerCase().startsWith("fa")
       );
-      this.voice =
-        faVoices.find(v => /female|woman|zed|maryam|dari|farsi/i.test(v.name)) ||
-        faVoices.find(v => /male|man|farid|reza/i.test(v.name)) ||
-        faVoices[0] ||
-        null;
 
-      this.ready = true;
-      console.log("✅ صداها بارگذاری شد. صدای فارسی:",
-        this.voice ? `${this.voice.name} (${this.voice.lang})` : "❌ پیدا نشد — از صدای پیش‌فرض استفاده می‌شه");
+      if (faVoices.length > 0) {
+        this.voice =
+          faVoices.find(v => /female|woman|zed|maryam|dari|farsi/i.test(v.name)) ||
+          faVoices.find(v => /male|man|farid|reza/i.test(v.name)) ||
+          faVoices[0];
+        this.faAvailable = true;
+        console.log("✅ صدای فارسی پیدا شد:", this.voice.name, `(${this.voice.lang})`);
+      } else {
+        this.faAvailable = false;
+        this.voice = null;
+        console.warn("❌ هیچ صدای فارسی روی این دستگاه نصب نیست!");
+        console.warn("صداهای موجود:", voices.map(v => `${v.name} (${v.lang})`).join(", "));
+        this.showNoVoiceWarning(
+          "⚠️ روی این دستگاه صدای فارسی نصب نیست. " +
+          "برای شنیدن توضیحات فارسی، از تنظیمات سیستم صدای فارسی را نصب کنید."
+        );
+      }
     };
 
     load();
     window.speechSynthesis.onvoiceschanged = load;
     setTimeout(load, 300);
     setTimeout(load, 1200);
+    setTimeout(load, 2500);
   },
 
-  chunkText(text, maxLen = 180) {
-    const parts = [];
-    const sentences = text.split(/(?<=[.!؟\n])\s+/);
-    let buf = "";
-    for (const s of sentences) {
-      if ((buf + " " + s).length > maxLen && buf) {
-        parts.push(buf.trim());
-        buf = s;
-      } else {
-        buf = (buf ? buf + " " : "") + s;
-      }
+  showNoVoiceWarning(msg) {
+    const bubble = document.getElementById("speechBubble");
+    if (bubble && !bubble.dataset.warned) {
+      bubble.dataset.warned = "1";
+      const warn = document.createElement("div");
+      warn.style.cssText =
+        "margin-top:8px;padding:8px;background:rgba(231,76,60,0.2);" +
+        "border:1px solid #e74c3c;border-radius:8px;font-size:11px;color:#ffb3b3;";
+      warn.textContent = msg;
+      bubble.appendChild(warn);
     }
-    if (buf.trim()) parts.push(buf.trim());
-    return parts;
+  },
+
+  // متن رو به جمله‌های کامل تقسیم کن
+  splitSentences(text) {
+    return text
+      .split(/(?<=[.!؟\n])\s+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
   },
 
   speak(text) {
-    if (!("speechSynthesis" in window)) {
-      console.warn("⚠️ speechSynthesis پشتیبانی نمی‌شود.");
-      return;
-    }
+    if (!("speechSynthesis" in window)) return;
     this.lastText = text;
 
     if (!this.voicesLoaded) {
@@ -866,23 +880,31 @@ const TTS = {
       return;
     }
 
+    // اگه صدای فارسی نیست، اصلاً تلاش نکن (تا اعداد عجیب خونده نشه)
+    if (!this.faAvailable) {
+      console.warn("⏭️ صدای فارسی موجود نیست — پخش صدا رد شد.");
+      updateSpeakBtn();
+      return;
+    }
+
     window.speechSynthesis.cancel();
 
-    const chunks = this.chunkText(text);
+    const sentences = this.splitSentences(text);
     let idx = 0;
 
     const speakNext = () => {
-      if (idx >= chunks.length) {
+      if (idx >= sentences.length) {
         this.speaking = false;
         updateSpeakBtn();
         return;
       }
-      const utter = new SpeechSynthesisUtterance(chunks[idx]);
+
+      const utter = new SpeechSynthesisUtterance(sentences[idx]);
       utter.lang = "fa-IR";
-      utter.rate = 0.95;
-      utter.pitch = 1.05;
+      utter.rate = 0.9;
+      utter.pitch = 1.0;
       utter.volume = 1.0;
-      if (this.voice) utter.voice = this.voice;
+      utter.voice = this.voice;
 
       utter.onstart = () => {
         this.speaking = true;
@@ -890,12 +912,12 @@ const TTS = {
       };
       utter.onend = () => {
         idx++;
-        speakNext();
+        setTimeout(speakNext, 120);
       };
       utter.onerror = (e) => {
         console.warn("خطای TTS:", e.error);
         idx++;
-        speakNext();
+        setTimeout(speakNext, 120);
       };
 
       try {
@@ -903,7 +925,7 @@ const TTS = {
       } catch (e) {
         console.warn("خطا در speak:", e);
         idx++;
-        speakNext();
+        setTimeout(speakNext, 120);
       }
     };
 
