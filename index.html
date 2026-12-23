@@ -89,9 +89,18 @@
     border: 2px solid var(--pink);
     border-radius: 15px;
     padding: 12px;
-    line-height: 1.6;
+    line-height: 1.8;
     font-size: 13px;
     white-space: pre-wrap;
+  }
+  .speech-bubble .en {
+    direction: ltr;
+    text-align: left;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #cfe8ff;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(255,255,255,0.15);
   }
   .speak-btn {
     width: 42px; height: 42px;
@@ -783,21 +792,18 @@ function drawHouse(c, w, h, groundY) {
 }
 
 /* ============================================================
-   TTS HYBRID — Web Speech + Google Translate TTS fallback
+   TTS — ENGLISH ONLY (کامل و روان)
    ============================================================ */
 const TTS = {
   voice: null,
   speaking: false,
   lastText: "",
   voicesLoaded: false,
-  faAvailable: false,
-  audio: null,
-  useOnline: false,
+  enAvailable: false,
 
   init() {
     if (!("speechSynthesis" in window)) {
-      this.useOnline = true;
-      this.voicesLoaded = true;
+      console.warn("⚠️ speechSynthesis پشتیبانی نمی‌شود.");
       return;
     }
 
@@ -806,23 +812,20 @@ const TTS = {
       if (!voices.length) return;
       this.voicesLoaded = true;
 
-      const faVoices = voices.filter(v =>
-        v.lang && v.lang.toLowerCase().startsWith("fa")
+      // اولویت: انگلیسی آمریکایی زنانه، بعد مردانه، بعد هر انگلیسی
+      const enVoices = voices.filter(v =>
+        v.lang && v.lang.toLowerCase().startsWith("en")
       );
 
-      if (faVoices.length > 0) {
-        this.voice =
-          faVoices.find(v => /female|woman|zed|maryam|dari|farsi/i.test(v.name)) ||
-          faVoices.find(v => /male|man|farid|reza/i.test(v.name)) ||
-          faVoices[0];
-        this.faAvailable = true;
-        this.useOnline = false;
-        console.log("✅ صدای فارسی سیستم پیدا شد:", this.voice.name);
-      } else {
-        this.faAvailable = false;
-        this.useOnline = true;
-        console.warn("⚠️ صدای فارسی سیستم نیست — از Google Translate TTS استفاده می‌شود.");
-      }
+      this.voice =
+        enVoices.find(v => /en-US/i.test(v.lang) && /female|woman|zira|samantha|aria|jenny/i.test(v.name)) ||
+        enVoices.find(v => /en-US/i.test(v.lang) && /male|man|david|mark|guy/i.test(v.name)) ||
+        enVoices.find(v => /en-US/i.test(v.lang)) ||
+        enVoices.find(v => /en-GB/i.test(v.lang)) ||
+        enVoices[0];
+
+      this.enAvailable = !!this.voice;
+      console.log("✅ صدای انگلیسی:", this.voice ? `${this.voice.name} (${this.voice.lang})` : "❌ پیدا نشد");
     };
 
     load();
@@ -832,109 +835,42 @@ const TTS = {
     setTimeout(load, 2500);
   },
 
-  chunkText(text, maxLen = 190) {
-    const parts = [];
-    const sentences = text.split(/(?<=[.!؟\n])\s+/);
-    let buf = "";
-    for (const s of sentences) {
-      if ((buf + " " + s).length > maxLen && buf) {
-        parts.push(buf.trim());
-        buf = s;
-      } else {
-        buf = (buf ? buf + " " : "") + s;
-      }
-    }
-    if (buf.trim()) parts.push(buf.trim());
-    return parts;
-  },
-
-  speakWebSpeech(text) {
-    window.speechSynthesis.cancel();
-    const sentences = this.chunkText(text);
-    let idx = 0;
-
-    const speakNext = () => {
-      if (idx >= sentences.length) {
-        this.speaking = false;
-        updateSpeakBtn();
-        return;
-      }
-      const utter = new SpeechSynthesisUtterance(sentences[idx]);
-      utter.lang = "fa-IR";
-      utter.rate = 0.9;
-      utter.pitch = 1.0;
-      utter.volume = 1.0;
-      if (this.voice) utter.voice = this.voice;
-
-      utter.onstart = () => { this.speaking = true; updateSpeakBtn(); };
-      utter.onend = () => { idx++; setTimeout(speakNext, 100); };
-      utter.onerror = (e) => { console.warn("TTS error:", e.error); idx++; setTimeout(speakNext, 100); };
-
-      window.speechSynthesis.speak(utter);
-    };
-    speakNext();
-  },
-
-  async speakOnline(text) {
-    this.speaking = true;
-    updateSpeakBtn();
-    const chunks = this.chunkText(text);
-    let idx = 0;
-
-    const playNext = async () => {
-      if (idx >= chunks.length) {
-        this.speaking = false;
-        updateSpeakBtn();
-        return;
-      }
-      const chunk = chunks[idx];
-      const url =
-        "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q=" +
-        encodeURIComponent(chunk);
-
-      try {
-        if (this.audio) {
-          this.audio.pause();
-          this.audio = null;
-        }
-        this.audio = new Audio(url);
-        this.audio.onended = () => { idx++; playNext(); };
-        this.audio.onerror = () => {
-          console.warn("خطا در پخش آنلاین — امتحان تکه بعدی");
-          idx++;
-          playNext();
-        };
-        await this.audio.play();
-      } catch (e) {
-        console.warn("خطا در play():", e);
-        idx++;
-        playNext();
-      }
-    };
-    playNext();
-  },
-
   speak(text) {
+    if (!("speechSynthesis" in window)) return;
     this.lastText = text;
 
     if (!this.voicesLoaded) {
       setTimeout(() => this.speak(text), 400);
       return;
     }
-
-    if (this.faAvailable && !this.useOnline) {
-      this.speakWebSpeech(text);
-    } else {
-      this.speakOnline(text);
+    if (!this.enAvailable) {
+      console.warn("❌ صدای انگلیسی پیدا نشد.");
+      return;
     }
+
+    window.speechSynthesis.cancel();
+
+    // کل متن رو یکجا می‌فرستیم (نه تکه‌تکه) — چون متن انگلیسی کوتاه‌تره و Chrome مشکلی نداره
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = this.voice.lang || "en-US";
+    utter.rate = 0.95;
+    utter.pitch = 1.0;
+    utter.volume = 1.0;
+    utter.voice = this.voice;
+
+    utter.onstart = () => { this.speaking = true; updateSpeakBtn(); };
+    utter.onend = () => { this.speaking = false; updateSpeakBtn(); };
+    utter.onerror = (e) => {
+      console.warn("TTS error:", e.error);
+      this.speaking = false;
+      updateSpeakBtn();
+    };
+
+    window.speechSynthesis.speak(utter);
   },
 
   stop() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    if (this.audio) {
-      this.audio.pause();
-      this.audio = null;
-    }
     this.speaking = false;
     updateSpeakBtn();
   },
@@ -968,6 +904,20 @@ function getWeatherDesc(code) {
   };
   return descs[code] || "نامشخص";
 }
+
+function getWeatherDescEn(code) {
+  const descs = {
+    0: "clear skies", 1: "mostly clear", 2: "partly cloudy", 3: "overcast",
+    45: "foggy", 48: "freezing fog",
+    51: "very light drizzle", 53: "light drizzle", 55: "heavy drizzle",
+    61: "light rain", 63: "moderate rain", 65: "heavy rain",
+    71: "light snow", 73: "moderate snow", 75: "heavy snow",
+    80: "light showers", 81: "moderate showers", 82: "heavy showers",
+    95: "thunderstorms", 96: "thunderstorms with hail", 99: "severe thunderstorms",
+  };
+  return descs[code] || "unknown conditions";
+}
+
 function getWeatherIcon(code) {
   if ([0,1].includes(code)) return "☀️";
   if ([2,3].includes(code)) return "☁️";
@@ -1029,41 +979,78 @@ function updateEvents() {
 }
 
 /* ============================================================
-   FORECASTER SPEECH — متن کامل فارسی
+   FORECASTER SPEECH — انگلیسی کامل و روان
    ============================================================ */
-function updateForecasterText(city, current, aqi, desc) {
+function updateForecasterText(city, current, aqi, descFa, descEn) {
   const temp = Math.round(current.temperature_2m);
   const feelsLike = Math.round(current.apparent_temperature ?? current.temperature_2m);
   const wind = Math.round(current.wind_speed_10m);
   const hum = current.relative_humidity_2m;
 
-  let aqiText;
-  if (aqi <= 15) aqiText = "هوا خیلی خوب و عالیه و می‌تونی راحت بری بیرون";
-  else if (aqi <= 40) aqiText = "هوا عالیه و برای همه مناسب هست";
-  else if (aqi <= 100) aqiText = "هوا برای بعضی از افراد حساس یه کم بد هست";
-  else if (aqi <= 200) aqiText = "هوا ناسالمه و بهتره زیاد بیرون نمونی";
-  else if (aqi <= 300) aqiText = "هوا خیلی ناسالمه و باید حواست رو جمع کنی";
-  else aqiText = "هوا خیلی خیلی ناسالمه و اصلاً توصیه نمی‌کنم بری بیرون";
+  // ---- متن فارسی برای نمایش ----
+  let aqiTextFa;
+  if (aqi <= 15) aqiTextFa = "هوا خیلی خوب و عالیه و می‌تونی راحت بری بیرون";
+  else if (aqi <= 40) aqiTextFa = "هوا عالیه و برای همه مناسب هست";
+  else if (aqi <= 100) aqiTextFa = "هوا برای بعضی از افراد حساس یه کم بد هست";
+  else if (aqi <= 200) aqiTextFa = "هوا ناسالمه و بهتره زیاد بیرون نمونی";
+  else if (aqi <= 300) aqiTextFa = "هوا خیلی ناسالمه و باید حواست رو جمع کنی";
+  else aqiTextFa = "هوا خیلی خیلی ناسالمه و اصلاً توصیه نمی‌کنم بری بیرون";
 
-  let advice;
-  if (temp >= 35) advice = "پس حتماً آب زیاد بخور و از زیر آفتاب مستقیم دوری کن.";
-  else if (temp >= 25) advice = "پس لباس خنک بپوش و از این هوای خوب لذت ببر.";
-  else if (temp >= 15) advice = "پس یه لباس معمولی و راحت برات کافیه.";
-  else if (temp >= 5) advice = "پس یه کاپشن یا ژاکت گرم همراهت باشه.";
-  else advice = "پس حتماً لباس گرم بپوش و خودت رو خوب بپوشون.";
+  let adviceFa;
+  if (temp >= 35) adviceFa = "پس حتماً آب زیاد بخور و از زیر آفتاب مستقیم دوری کن.";
+  else if (temp >= 25) adviceFa = "پس لباس خنک بپوش و از این هوای خوب لذت ببر.";
+  else if (temp >= 15) adviceFa = "پس یه لباس معمولی و راحت برات کافیه.";
+  else if (temp >= 5) adviceFa = "پس یه کاپشن یا ژاکت گرم همراهت باشه.";
+  else adviceFa = "پس حتماً لباس گرم بپوش و خودت رو خوب بپوشون.";
 
-  const text =
+  const textFa =
     `سلام دوست من! من هواشناس هستم و الان می‌خوام وضعیت آب و هوای شهر ${city} رو برات توضیح بدم.\n\n` +
-    `در حال حاضر در شهر ${city}، آسمان ${desc} است و دمای هوا حدود ${temp} درجه سانتی‌گراد هست. ` +
+    `در حال حاضر در شهر ${city}، آسمان ${descFa} است و دمای هوا حدود ${temp} درجه سانتی‌گراد هست. ` +
     `اگر بخوایم دقیق‌تر بگیم، دمایی که احساس می‌شه حدود ${feelsLike} درجه است. ` +
     `رطوبت هوا ${hum} درصد هست و سرعت باد هم حدود ${wind} کیلومتر بر ساعت می‌رسه.\n\n` +
-    `از نظر کیفیت هوا هم باید بگم که ${aqiText}، و شاخص کیفیت هوا ${aqi} هست.\n\n` +
-    `${advice} امیدوارم روز خوبی داشته باشی و مراقب خودت باشی.`;
+    `از نظر کیفیت هوا هم باید بگم که ${aqiTextFa}، و شاخص کیفیت هوا ${aqi} هست.\n\n` +
+    `${adviceFa} امیدوارم روز خوبی داشته باشی و مراقب خودت باشی.`;
 
-  document.getElementById("speechBubble").textContent = text;
-  TTS.lastText = text;
+  // ---- متن انگلیسی برای خواندن (جملات کامل و روان) ----
+  let aqiTextEn;
+  if (aqi <= 15) aqiTextEn = "The air quality is excellent and you can easily go outside.";
+  else if (aqi <= 40) aqiTextEn = "The air quality is great and suitable for everyone.";
+  else if (aqi <= 100) aqiTextEn = "The air quality is slightly unhealthy for sensitive groups.";
+  else if (aqi <= 200) aqiTextEn = "The air is unhealthy and it is better to stay inside.";
+  else if (aqi <= 300) aqiTextEn = "The air is very unhealthy and you should be careful.";
+  else aqiTextEn = "The air is extremely unhealthy and I do not recommend going outside.";
+
+  let adviceEn;
+  if (temp >= 35) adviceEn = "So make sure to drink plenty of water and avoid direct sunlight.";
+  else if (temp >= 25) adviceEn = "So wear light clothes and enjoy this nice weather.";
+  else if (temp >= 15) adviceEn = "So a regular comfortable outfit is enough for you.";
+  else if (temp >= 5) adviceEn = "So bring a warm jacket with you.";
+  else adviceEn = "So wear warm clothes and dress yourself well.";
+
+  const textEn =
+    `Hello my friend! I am your weather forecaster, and I will now tell you the weather in ${city}. ` +
+    `Right now in ${city}, the sky is ${descEn}, and the temperature is about ${temp} degrees Celsius. ` +
+    `The feels-like temperature is around ${feelsLike} degrees. ` +
+    `The humidity is ${hum} percent, and the wind speed is about ${wind} kilometers per hour. ` +
+    `Regarding air quality, ${aqiTextEn} The air quality index is ${aqi}. ` +
+    `${adviceEn} I hope you have a great day and take care of yourself.`;
+
+  // ---- نمایش: فارسی + انگلیسی ----
+  const bubble = document.getElementById("speechBubble");
+  bubble.innerHTML = "";
+  const faDiv = document.createElement("div");
+  faDiv.textContent = textFa;
+  bubble.appendChild(faDiv);
+
+  const enDiv = document.createElement("div");
+  enDiv.className = "en";
+  enDiv.textContent = textEn;
+  bubble.appendChild(enDiv);
+
+  // ---- پخش صدا: انگلیسی ----
+  TTS.lastText = textEn;
   updateSpeakBtn();
-  TTS.speak(text);
+  TTS.speak(textEn);
 }
 
 /* ============================================================
@@ -1137,7 +1124,7 @@ async function searchWeather() {
     btn.disabled = false;
     descLabel.textContent = `❌ ${e.message}`;
     document.getElementById("speechBubble").textContent = `❌ ${e.message}`;
-    TTS.speak(`خطا! ${e.message}`);
+    TTS.speak(`Error! ${e.message}`);
   }
 }
 
@@ -1162,8 +1149,9 @@ function onWeatherReceived(data) {
 
   document.getElementById("cityLabel").textContent = city;
   document.getElementById("tempLabel").textContent = `${current.temperature_2m.toFixed(1)}°C`;
-  const desc = getWeatherDesc(current.weather_code);
-  document.getElementById("descLabel").textContent = desc;
+  const descFa = getWeatherDesc(current.weather_code);
+  const descEn = getWeatherDescEn(current.weather_code);
+  document.getElementById("descLabel").textContent = descFa;
 
   document.getElementById("sunriseVal").textContent = daily.sunrise[0].split("T")[1].slice(0, 5);
   document.getElementById("sunsetVal").textContent = daily.sunset[0].split("T")[1].slice(0, 5);
@@ -1173,7 +1161,7 @@ function onWeatherReceived(data) {
   aqiValue = aqi;
   drawAqiBar();
 
-  updateForecasterText(city, current, aqi, desc);
+  updateForecasterText(city, current, aqi, descFa, descEn);
   updateForecast(daily);
   updateEvents();
 }
