@@ -14,6 +14,9 @@
     --gold: #ffd700;
     --text: #ffffff;
     --muted: #a0a0c0;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --orange: #f39c12;
   }
   html, body {
     background: var(--bg);
@@ -68,7 +71,6 @@
   .search-btn:hover { background: #ff8eb4; }
   .search-btn:disabled { opacity: .6; cursor: not-allowed; }
 
-  /* Microphone button */
   .mic-btn {
     width: 45px; height: 45px;
     background: var(--gold);
@@ -152,6 +154,48 @@
   @keyframes pulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.7); }
     50% { box-shadow: 0 0 0 10px rgba(231,76,60,0); }
+  }
+
+  /* Schools & Offices — Official links only */
+  .status-frame {
+    background: var(--panel);
+    border: 2px solid rgba(255, 215, 0, 0.35);
+    border-radius: 15px;
+    padding: 12px 15px;
+  }
+  .status-title {
+    font-size: 14px; font-weight: bold; color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .status-note {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 10px;
+    padding: 8px;
+    background: rgba(255,215,0,0.06);
+    border-radius: 8px;
+    border-right: 3px solid var(--gold);
+  }
+  .status-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .status-link {
+    display: block;
+    background: var(--panel2);
+    color: #cfe8ff;
+    text-decoration: none;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: background .15s, border-color .15s;
+  }
+  .status-link:hover {
+    background: #1a2a4a;
+    border-color: var(--pink);
   }
 
   .scene-wrap {
@@ -279,6 +323,26 @@
     <div class="forecaster-icon">🧔‍♂️</div>
     <div class="speech-bubble" id="speechBubble">سلام! اسم یه شهر رو وارد کن یا دکمهٔ 🎤 رو بزن تا اطلاعات آب و هواش رو برات بخونم.</div>
     <button id="speakBtn" class="speak-btn" title="پخش / قطع صدا">🔊</button>
+  </div>
+
+  <!-- وضعیت مدارس و ادارات — فقط لینک رسمی، بدون حدس -->
+  <div class="status-frame">
+    <div class="status-title">🏫 وضعیت مدارس و ادارات</div>
+    <div class="status-note">
+      ⚠️ این بخش <b>حدس نمی‌زند</b>. تعطیلی مدارس و ادارات در ایران موردی و توسط
+      <b>استانداری</b> و <b>آموزش‌وپرورش</b> اعلام می‌شود. از لینک‌های رسمی زیر چک کن:
+    </div>
+    <div class="status-links">
+      <a id="eduLink" class="status-link" target="_blank" rel="noopener" href="https://medu.gov.ir">
+        🏫 سایت آموزش و پرورش
+      </a>
+      <a id="shadLink" class="status-link" target="_blank" rel="noopener" href="https://shad.ir">
+        📱 سامانه شاد (اطلاعیه رسمی مدارس)
+      </a>
+      <a id="govLink" class="status-link" target="_blank" rel="noopener" href="https://www.google.com/search?q=تعطیلی+مدارس+و+ادارات">
+        🏢 استانداری / اطلاعیه تعطیلی
+      </a>
+    </div>
   </div>
 
   <div class="scene-wrap">
@@ -456,6 +520,16 @@ function drawScene() {
     ctx.beginPath();
     ctx.arc(w * 0.85, h * 0.13, 55, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Fog overlay
+  if ([45, 48].includes(code)) {
+    ctx.fillStyle = "rgba(220,220,230,0.35)";
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.ellipse(w * (0.1 + i * 0.17), h * (0.35 + (i % 2) * 0.12), 90, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   if ([2,3,45,48,51,53,55,61,63,65,71,73,75,80,81,82,85,86,95,96,99].includes(code)) {
@@ -746,33 +820,69 @@ function drawGenericCity(c, w, h, groundY) {
   for (let i = 0; i < 3; i++) drawSmallHouse(c, w*0.3 + i*35, groundY, 30, 28);
 }
 
-/* --- People --- */
+/* ============================================================
+   PEOPLE — انتخاب شخصیت بر اساس هوا
+   ============================================================ */
 function drawPeople(c, w, h, groundY, code) {
-  if ([0,1,2,3].includes(code)) drawManShortSleeve(c, w*0.5, groundY);
-  else if ([45,48,51,53,55,61,63,65,71,73,75,77,80,81,82,85,86].includes(code)) drawWomanCoat(c, w*0.5, groundY);
+  // هوای صاف و گرم → مرد آستین کوتاه
+  if ([0, 1, 2].includes(code)) {
+    drawManShortSleeve(c, w * 0.5, groundY);
+  }
+  // مه، طوفان، باران، برف → زن با پابند برفی (یَخ‌شکن)
+  else if ([3, 45, 48, 51, 53, 55, 61, 63, 65, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99].includes(code)) {
+    drawWomanCoat(c, w * 0.5, groundY, true);
+  }
+  else {
+    drawWomanCoat(c, w * 0.5, groundY, false);
+  }
 }
 
-function drawWomanCoat(c, x, groundY) {
+function drawWomanCoat(c, x, groundY, withSpikes = false) {
   const baseY = groundY + 30;
+  // پالتوی قرمز
   c.fillStyle = "#c0392b";
   roundRect(c, x - 20, baseY - 60, 40, 70, 8); c.fill();
   c.fillStyle = "#8b0000"; c.fillRect(x - 20, baseY - 60, 40, 8);
   c.fillStyle = "#ffd700";
   for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x, baseY - 40 + i*15, 2, 0, Math.PI*2); c.fill(); }
+  // شلوار
   c.fillStyle = "#2c3e50"; c.fillRect(x - 12, baseY + 5, 8, 25); c.fillRect(x + 4, baseY + 5, 8, 25);
+  // پوتین / کفش
   c.fillStyle = "#1a1a1a";
   roundRect(c, x - 15, baseY + 27, 14, 8, 3); c.fill();
   roundRect(c, x + 2, baseY + 27, 14, 8, 3); c.fill();
+
+  // 🥾 پابند برفی (یَخ‌شکن) — خطوط دندانه‌دار زیر کفش‌ها
+  if (withSpikes) {
+    c.strokeStyle = "#c0c0c0";
+    c.lineWidth = 2;
+    c.fillStyle = "#c0c0c0";
+    for (let i = 0; i < 5; i++) {
+      const lx = x - 14 + i * 2.5;
+      c.beginPath(); c.moveTo(lx, baseY + 35); c.lineTo(lx, baseY + 40); c.stroke();
+      const rx = x + 3 + i * 2.5;
+      c.beginPath(); c.moveTo(rx, baseY + 35); c.lineTo(rx, baseY + 40); c.stroke();
+    }
+    c.strokeStyle = "#e0e0e0";
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x - 16, baseY + 35); c.lineTo(x - 1, baseY + 35); c.stroke();
+    c.beginPath(); c.moveTo(x + 1, baseY + 35); c.lineTo(x + 16, baseY + 35); c.stroke();
+  }
+
+  // سر و صورت
   c.fillStyle = "#f5d0a9"; c.beginPath(); c.arc(x, baseY - 78, 16, 0, Math.PI*2); c.fill();
   c.fillStyle = "#1a1a1a";
   c.beginPath(); c.arc(x - 5, baseY - 80, 2, 0, Math.PI*2); c.fill();
   c.beginPath(); c.arc(x + 5, baseY - 80, 2, 0, Math.PI*2); c.fill();
+  // مو
   c.fillStyle = "#3d2b1f";
   c.beginPath(); c.ellipse(x, baseY - 85, 17, 14, 0, 0, Math.PI*2); c.fill();
   c.fillRect(x - 17, baseY - 85, 34, 20);
+  // شال / روسری بنفش
   c.fillStyle = "#8e44ad";
   c.beginPath(); c.ellipse(x, baseY - 95, 15, 10, 0, 0, Math.PI*2); c.fill();
   c.fillRect(x - 15, baseY - 95, 30, 12);
+  // دست‌ها
   c.fillStyle = "#f5d0a9";
   c.beginPath(); c.ellipse(x - 22, baseY - 40, 6, 10, 0, 0, Math.PI*2); c.fill();
   c.beginPath(); c.ellipse(x + 22, baseY - 40, 6, 10, 0, 0, Math.PI*2); c.fill();
@@ -824,6 +934,53 @@ function drawHouse(c, w, h, groundY) {
     const smoke_y = chimney_y - 10 - i * 15;
     c.beginPath(); c.ellipse(smoke_x, smoke_y, 8 + i*2, 8 + i*2, 0, 0, Math.PI*2); c.fill();
   }
+}
+
+/* ============================================================
+   SCHOOLS & OFFICES — فقط لینک به منبع رسمی (بدون حدس‌زنی)
+   ============================================================ */
+function renderStatus(city) {
+  // نگاشت شهر → استان (برای لینک‌های رسمی)
+  const cityToProvince = {
+    "اصفهان": { name: "اصفهان", edu: "isf.medu.gov.ir", shad: "isf_medu", gov: "ostan-esf.ir" },
+    "تهران": { name: "تهران", edu: "tehran.medu.gov.ir", shad: "tehran_medu", gov: "ostan-th.ir" },
+    "مشهد": { name: "خراسان رضوی", edu: "khr.medu.gov.ir", shad: "khr_medu", gov: "ostan-khr.ir" },
+    "شیراز": { name: "فارس", edu: "fars.medu.gov.ir", shad: "fars_medu", gov: "ostan-fars.ir" },
+    "تبریز": { name: "آذربایجان شرقی", edu: "azs.medu.gov.ir", shad: "azs_medu", gov: "ostan-azs.ir" },
+    "اهواز": { name: "خوزستان", edu: "khz.medu.gov.ir", shad: "khz_medu", gov: "ostan-khz.ir" },
+    "رشت": { name: "گیلان", edu: "gil.medu.gov.ir", shad: "gil_medu", gov: "ostan-gil.ir" },
+    "یزد": { name: "یزد", edu: "yazd.medu.gov.ir", shad: "yazd_medu", gov: "ostan-yazd.ir" },
+  };
+
+  let province = null;
+  const cityTrim = (city || "").trim();
+  for (const [key, val] of Object.entries(cityToProvince)) {
+    if (cityTrim.includes(key)) { province = val; break; }
+  }
+  if (!province) province = cityToProvince["اصفهان"]; // پیش‌فرض
+
+  const eduLink = document.getElementById("eduLink");
+  if (eduLink) {
+    eduLink.href = `https://${province.edu}`;
+    eduLink.textContent = `🏫 آموزش و پرورش ${province.name}`;
+  }
+
+  const shadLink = document.getElementById("shadLink");
+  if (shadLink) {
+    shadLink.href = `https://shad.ir`;
+    shadLink.textContent = `📱 سامانه شاد — ${province.name}`;
+  }
+
+  const govLink = document.getElementById("govLink");
+  if (govLink) {
+    govLink.href = `https://www.google.com/search?q=${encodeURIComponent("تعطیلی مدارس و ادارات " + province.name)}`;
+    govLink.textContent = `🏢 اطلاعیه تعطیلی ${province.name} (جستجوی گوگل)`;
+  }
+
+  return {
+    school: { status: "unknown", label: "نامشخص", cls: "caution", reason: "از منبع رسمی چک کن" },
+    office: { status: "unknown", label: "نامشخص", cls: "caution", reason: "از منبع رسمی چک کن" }
+  };
 }
 
 /* ============================================================
@@ -946,18 +1103,16 @@ function setMicStatus(text, listening = false) {
   el.classList.toggle("listening", listening);
 }
 
-// پاکسازی اسم شهر از متن تشخیص داده شده
 function cleanCityName(raw) {
   let s = (raw || "").trim();
-  // حذف کلمات اضافی رایج
   s = s.replace(/^(شهر|آب\s*و\s*هوای|هوای|وضعیت|آب\s*هوا\s*ی)\s+/g, "");
-  s = s.replace(/\s+(رو|را|بگو|بگو|چیه|چطوره|چطور|هست)$/g, "");
+  s = s.replace(/\s+(رو|را|بگو|چیه|چطوره|چطور|هست)$/g, "");
   s = s.replace(/[.,!?؟،]/g, "").trim();
   return s || raw.trim();
 }
 
 /* ============================================================
-   TTS — ENGLISH ONLY (کامل و روان)
+   TTS — ENGLISH ONLY
    ============================================================ */
 const TTS = {
   voice: null,
@@ -1142,7 +1297,7 @@ function updateEvents() {
 }
 
 /* ============================================================
-   FORECASTER SPEECH — انگلیسی کامل و روان
+   FORECASTER SPEECH — انگلیسی کامل و روان (بدون حدس تعطیلی)
    ============================================================ */
 function updateForecasterText(city, current, aqi, descFa, descEn) {
   const temp = Math.round(current.temperature_2m);
@@ -1171,6 +1326,8 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
     `اگر بخوایم دقیق‌تر بگیم، دمایی که احساس می‌شه حدود ${feelsLike} درجه است. ` +
     `رطوبت هوا ${hum} درصد هست و سرعت باد هم حدود ${wind} کیلومتر بر ساعت می‌رسه.\n\n` +
     `از نظر کیفیت هوا هم باید بگم که ${aqiTextFa}، و شاخص کیفیت هوا ${aqi} هست.\n\n` +
+    `وضعیت مدارس و ادارات رو نمی‌تونم حدس بزنم — چون تعطیلی‌ها موردی و توسط استانداری و آموزش‌وپرورش اعلام می‌شن. ` +
+    `لطفاً از لینک‌های رسمی توی همین صفحه چک کن.\n\n` +
     `${adviceFa} امیدوارم روز خوبی داشته باشی و مراقب خودت باشی.`;
 
   let aqiTextEn;
@@ -1194,6 +1351,8 @@ function updateForecasterText(city, current, aqi, descFa, descEn) {
     `The feels-like temperature is around ${feelsLike} degrees. ` +
     `The humidity is ${hum} percent, and the wind speed is about ${wind} kilometers per hour. ` +
     `Regarding air quality, ${aqiTextEn} The air quality index is ${aqi}. ` +
+    `I cannot guess the status of schools and government offices, because closures in Iran are decided case by case by the provincial governor and the Ministry of Education. ` +
+    `Please check the official links on this page for the real status. ` +
     `${adviceEn} I hope you have a great day and take care of yourself.`;
 
   const bubble = document.getElementById("speechBubble");
@@ -1319,6 +1478,9 @@ function onWeatherReceived(data) {
   const aqi = air.us_aqi || 0;
   aqiValue = aqi;
   drawAqiBar();
+
+  // فقط لینک‌های رسمی — بدون حدس
+  renderStatus(city);
 
   updateForecasterText(city, current, aqi, descFa, descEn);
   updateForecast(daily);
